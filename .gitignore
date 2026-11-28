@@ -19,3 +19,6 @@ frontend/dist/
 
 # os junk
 .DS_Store
+
+# database backups (real accounts in them)
+*_backup.sql
