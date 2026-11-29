@@ -69,22 +69,27 @@ def find_or_create_game(cursor, row, platform_id):
                 developer    = COALESCE(developer, %s),
                 publisher    = COALESCE(publisher, %s),
                 release_year = COALESCE(release_year, %s),
-                synopsis     = COALESCE(synopsis, %s)
+                synopsis     = COALESCE(synopsis, %s),
+                icon_url     = COALESCE(icon_url, %s),
+                banner_url   = COALESCE(banner_url, %s)
             WHERE game_id = %s
             """,
             (row["genre"], row["developer"], row["publisher"],
-             row["release_year"], row["synopsis"], game_id)
+             row["release_year"], row["synopsis"],
+             row.get("icon_url"), row.get("banner_url"), game_id)
         )
     else:
         # 3. brand new game
         cursor.execute(
             """
             INSERT INTO games
-                (title, match_title, genre, developer, publisher, release_year, synopsis)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                (title, match_title, genre, developer, publisher, release_year, synopsis,
+                 icon_url, banner_url)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (row["title"], match, row["genre"], row["developer"],
-             row["publisher"], row["release_year"], row["synopsis"])
+             row["publisher"], row["release_year"], row["synopsis"],
+             row.get("icon_url"), row.get("banner_url"))
         )
         game_id = cursor.lastrowid
 

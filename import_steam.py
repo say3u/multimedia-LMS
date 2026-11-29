@@ -110,6 +110,9 @@ def map_app_to_game_row(appid, data):
         "release_year": release_year,
         "synopsis": data.get("short_description"),
         "external_id": str(appid),
+        # tall cover for cards, wide one for the game page
+        "icon_url": f"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_600x900.jpg",
+        "banner_url": data.get("header_image"),
         "source_url": f"https://store.steampowered.com/app/{appid}",
     }
 

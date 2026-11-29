@@ -117,6 +117,7 @@ query searchStoreQuery(
         productSlug
         urlSlug
         seller { name }
+        keyImages { type url }
         customAttributes { key value }
         categories { path }
         price(country: $country) {
@@ -185,6 +186,7 @@ def map_app_to_game_row(element):
     developer = attrs.get("developerName")
     publisher = attrs.get("publisherName") or (element.get("seller") or {}).get("name")
 
+    images = {i["type"]: i["url"] for i in element.get("keyImages") or []}
     slug = element.get("productSlug") or element.get("urlSlug") or ""
 
     return {
@@ -198,6 +200,8 @@ def map_app_to_game_row(element):
         "release_year": release_year,
         "synopsis": element.get("description"),
         "external_id": element.get("id"),
+        "icon_url": images.get("OfferImageTall"),
+        "banner_url": images.get("OfferImageWide"),
         "source_url": f"https://store.epicgames.com/p/{slug}" if slug else None,
     }
 

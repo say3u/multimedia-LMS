@@ -152,6 +152,8 @@ def map_app_to_game_row(product, description):
         "release_year": release_year,
         "synopsis": description,
         "external_id": str(product["id"]),
+        "icon_url": product.get("coverVertical"),
+        "banner_url": product.get("coverHorizontal"),
         "source_url": product.get("storeLink") or f"https://www.gog.com/game/{product.get('slug', '')}",
     }
 

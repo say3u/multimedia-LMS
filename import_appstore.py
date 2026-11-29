@@ -90,6 +90,7 @@ def map_app_to_game_row(app):
         # first paragraph is plenty, these descriptions are really long
         "synopsis": description.split("\n")[0][:1000] or None,
         "external_id": str(app["trackId"]),
+        "icon_url": app.get("artworkUrl512"),
         "source_url": app.get("trackViewUrl"),
     }
 
