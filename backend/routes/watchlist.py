@@ -340,6 +340,7 @@ def search_games():
         SELECT
             g.game_id,
             g.title,
+            g.icon_url,
             (
                 SELECT COUNT(*)
                 FROM listings l

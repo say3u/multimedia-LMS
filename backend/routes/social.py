@@ -70,10 +70,11 @@ def search_users():
         FROM users u
         WHERE u.username LIKE %(text)s ESCAPE '!'
           AND u.user_id <> %(viewer)s
-        ORDER BY u.username
-        LIMIT 20
+        -- names that START with it first, then names that contain it
+        ORDER BY u.username NOT LIKE %(start)s ESCAPE '!', u.username
+        LIMIT 10
         """,
-        {"viewer": viewer_id(), "text": f"{text}%"},
+        {"viewer": viewer_id(), "text": f"%{text}%", "start": f"{text}%"},
     )
     for u in users:
         u["is_following"] = bool(u["is_following"])

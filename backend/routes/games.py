@@ -1,6 +1,8 @@
+from difflib import SequenceMatcher
+
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from sqlalchemy import func
+from sqlalchemy import case, func
 from game_matching import normalize_title
 
 from ..db import query
@@ -21,12 +23,43 @@ def get_games():
     q     = normalize_title(request.args.get('q', ''))
     limit = min(int(request.args.get('limit', 50)), 200)
 
-    query = Game.query.order_by(Game.title)
-    if q:
-        query = query.filter(Game.match_title.contains(q))
-
-    games = query.limit(limit).all()
+    games = closest_games(q, limit) if q else Game.query.order_by(Game.title).limit(limit).all()
     return jsonify(games=[g.to_dict() for g in games], total=len(games))
+
+
+def closest_games(q, limit):
+    """games whose title matches q, best match first: starts with it, then
+    a word starts with it, then contains it. if that doesn't fill the list
+    we add close spellings, so "holow nite" still finds Hollow Knight.
+    q is already cleaned up by normalize_title"""
+    rank = case((Game.match_title.startswith(q, autoescape=True), 0),
+                (Game.match_title.contains(' ' + q, autoescape=True), 1), else_=2)
+    games = (Game.query.filter(Game.match_title.contains(q, autoescape=True))
+             .order_by(rank, func.length(Game.match_title), Game.title).limit(limit).all())
+    if len(games) >= min(limit, 5) or len(q) < 3:
+        return games
+
+    # typos can't use an index, so this only runs when the quick search
+    # came up short, and only reads ids + titles (capped)
+    have = {g.game_id for g in games}
+    scored = sorted(((similarity(q, title), gid) for gid, title in
+                     db.session.query(Game.game_id, Game.match_title).limit(20000)
+                     if gid not in have), reverse=True)
+    ids = [gid for score, gid in scored if score >= 0.7][:limit - len(games)]
+    extra = {g.game_id: g for g in Game.query.filter(Game.game_id.in_(ids))} if ids else {}
+    return games + [extra[i] for i in ids]
+
+
+def similarity(q, title):
+    """0-1, how close the typed words are to the title. every typed word is
+    compared to its best matching word in the title (also cut to the same
+    length, so half-typed words count), then averaged"""
+    words = title.split()
+    if not words:
+        return 0
+    best = [max(max(SequenceMatcher(None, w, t).ratio(), SequenceMatcher(None, w, t[:len(w)]).ratio())
+                for t in words) for w in q.split()]
+    return sum(best) / len(best)
 
 
 @games_bp.get('/<int:game_id>')
@@ -55,6 +88,8 @@ def get_game(game_id):
             g.publisher,
             g.release_year,
             g.synopsis,
+            g.icon_url,
+            g.banner_url,
             ug.status = 'want_to_play' AS on_watchlist,
             ug.status AS my_status,  -- want_to_play / backlog / playing / completed, NULL = not yours
             ug.added_at AS watchlist_since,
