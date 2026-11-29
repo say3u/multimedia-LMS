@@ -37,6 +37,7 @@ weekly) so you only get pinged about what you actually care about.
 multimedia-LMS/
 ├── schema.sql            # THE database schema (tables, view, stored procedures)
 ├── init_db.py            # applies schema.sql to your db (no workbench needed)
+├── check_prices.py       # re-checks every price, run on a schedule (see below)
 ├── migrate_db.py         # updates an EXISTING db (like railway's) to schema.sql, keeps data
 ├── db_config.py          # how the scripts connect (DATABASE_URL or the DB_ values in .env)
 ├── sample_queries.sql    # the queries the backend uses, grouped by feature
@@ -116,7 +117,16 @@ updates it in place -- it adds what's missing and never deletes data.
 7. Remove `DATABASE_URL` from your `.env` again so you don't accidentally
    run things against production.
 
-If something goes wrong: `mysql -h <host> -P <port> -u root -p railway < railway_backup.sql`
+### Scheduled price check
+`check_prices.py` re-checks every game on every store and creates alerts. On
+Railway it runs as its own service next to the website:
+1. **+ Create → GitHub Repo →** this repo, name it `price-check`
+2. **Variables:** add `MYSQL_URL` as a reference to the MySQL service
+3. **Settings → Deploy:** Custom Start Command `python check_prices.py`, Cron
+   Schedule `0 */6 * * *` (every 6 hours, UTC)
+4. don't give it a public domain. results are in its logs + the `import_log` table
+
+If something goes wrong with the database: `mysql -h <host> -P <port> -u root -p railway < railway_backup.sql`
 
 ## Phases
 - **Phase 1** — price tracking + wishlist with notification categories
