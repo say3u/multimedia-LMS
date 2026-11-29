@@ -14,6 +14,8 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from pymysql.err import IntegrityError
 
+from game_matching import normalize_title
+
 from ..db import execute, query
 
 watchlist_bp = Blueprint("watchlist", __name__)
@@ -335,6 +337,11 @@ def search_games():
     # Treat search text literally, including % and _ characters.
     search_text = text.replace("!", "!!").replace("%", "!%").replace("_", "!_")
 
+    # close spellings too, same as the search suggestions
+    from .games import closest_games  # here because games.py imports this file
+    cleaned = normalize_title(text)
+    close = [g.game_id for g in closest_games(cleaned, 20)] if cleaned else []
+
     results = query(
         """
         SELECT
@@ -374,7 +381,7 @@ def search_games():
                   AND ug.status = 'want_to_play'
             ) AS on_watchlist
         FROM games g
-        WHERE g.title LIKE %(text)s ESCAPE '!'
+        WHERE (g.title LIKE %(text)s ESCAPE '!' OR g.game_id IN %(close)s)
           AND (%(tag)s IS NULL OR EXISTS (
                 SELECT 1 FROM game_tags gt JOIN tags t ON t.tag_id = gt.tag_id
                 WHERE gt.game_id = g.game_id AND t.name = %(tag)s))
@@ -384,8 +391,13 @@ def search_games():
         ORDER BY g.title, g.game_id
         LIMIT 20
         """,
-        {"user": current_user_id(), "text": f"%{search_text}%", "tag": tag, "type": store_type},
+        {"user": current_user_id(), "text": f"%{search_text}%", "tag": tag, "type": store_type,
+         "close": close or [0]},
     )
+    # closest match first when there was something typed
+    if close:
+        spot = {gid: i for i, gid in enumerate(close)}
+        results.sort(key=lambda g: spot.get(g["game_id"], len(close)))
     for game in results:
         game["on_watchlist"] = bool(game["on_watchlist"])
     return jsonify({"results": results})
