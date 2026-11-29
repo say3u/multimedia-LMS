@@ -31,7 +31,7 @@ export default function Feed() {
         </div>
 
         <div style={s.columns}>
-          <div style={{ flex: '1 1 480px', display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 0 }}>
+          <div style={{ flex: '1 1 480px', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             {error && <p style={ui.error}>{error}</p>}
             {events?.map((e) => <EventRow key={e.event_id} e={e} />)}
             {events?.length === 0 && (
@@ -55,13 +55,13 @@ function EventRow({ e }) {
     <div style={s.event}>
       <div style={s.avatar}>{e.username.slice(0, 2).toUpperCase()}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ margin: 0, color: C.text, fontSize: '0.9rem', lineHeight: 1.4 }}>
+        <p style={{ margin: 0, color: C.text, fontSize: '1rem', lineHeight: 1.4 }}>
           <Link to={`/u/${e.username}`} style={ui.link}>@{e.username}</Link>{' '}
           <span style={{ color: C.muted }}>{EVENT_TEXT[e.event_type] || e.event_type}</span>{' '}
           <Link to={`/games/${e.game_id}`} style={{ color: C.text, fontWeight: 600, textDecoration: 'none' }}>{e.title}</Link>
           {e.detail && <span style={{ color: C.muted }}> ({e.detail})</span>}
         </p>
-        <span style={{ ...ui.muted, fontSize: '0.75rem' }}>{timeAgo(e.created_at)}</span>
+        <span style={{ ...ui.muted, fontSize: '0.85rem' }}>{timeAgo(e.created_at)}</span>
       </div>
     </div>
   )
@@ -109,7 +109,7 @@ function FindPeople({ onFollowChange }) {
 }
 
 const s = {
-  columns: { display: 'flex', gap: '1.25rem', alignItems: 'flex-start', flexWrap: 'wrap' },
-  event:   { display: 'flex', gap: '0.75rem', alignItems: 'flex-start', background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: '0.8rem 1rem' },
-  avatar:  { width: 34, height: 34, borderRadius: '50%', background: C.green, color: '#080808', fontWeight: 700, fontSize: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  columns: { display: 'flex', gap: '0 3rem', alignItems: 'flex-start', flexWrap: 'wrap' },
+  event:   { display: 'flex', gap: '0.85rem', alignItems: 'flex-start', borderTop: `1px solid ${C.border}`, padding: '0.85rem 0' },
+  avatar:  { width: 34, height: 34, borderRadius: 3, background: '#262b29', color: C.text, fontWeight: 700, fontSize: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
+import Cover from '../components/Cover.jsx'
+import GameSearch from '../components/GameSearch.jsx'
 import { api } from '../api.js'
 import { C, ui, money, STORE_TYPE_LABEL } from '../ui.js'
 
@@ -15,7 +17,6 @@ export default function Browse() {
   const q         = params.get('q') || ''
   const tag       = params.get('tag') || ''
   const storeType = params.get('store_type') || ''
-  const [text, setText]       = useState(q)
   const [results, setResults] = useState(null)
   const [error, setError]     = useState('')
 
@@ -24,8 +25,6 @@ export default function Browse() {
     Object.entries(changes).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)))
     setParams(next, { replace: true })
   }
-
-  useEffect(() => { setText(q) }, [q])
 
   useEffect(() => {
     setError('')
@@ -46,36 +45,31 @@ export default function Browse() {
           <p style={ui.sub}>Search everything we track, including mods and games people added themselves.</p>
         </div>
 
-        <form style={{ ...ui.row, marginBottom: '1rem' }} onSubmit={(e) => { e.preventDefault(); update({ q: text }) }}>
-          <input style={{ ...ui.input, flex: '1 1 300px' }} placeholder="Search by title…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search games" />
-          <button style={ui.button} type="submit">Search</button>
-        </form>
-
-        <div style={{ ...ui.row, marginBottom: '0.6rem' }}>
-          <span style={ui.label}>Store</span>
-          {[['', 'Any'], ...Object.entries(STORE_TYPE_LABEL)].map(([v, l]) => (
-            <button key={v || 'any'} style={{ ...ui.pill, ...(storeType === v ? ui.pillOn : {}) }} onClick={() => update({ store_type: v })}>{l}</button>
-          ))}
-        </div>
         <div style={{ ...ui.row, marginBottom: '1.5rem' }}>
-          <span style={ui.label}>Tag</span>
-          {['', ...new Set([...QUICK_TAGS, ...(tag ? [tag] : [])])].map((t) => (
-            <button key={t || 'any'} style={{ ...ui.pill, ...(tag === t ? ui.pillOn : {}) }} onClick={() => update({ tag: t })}>{t || 'Any'}</button>
-          ))}
+          <GameSearch initial={q} onSearch={(text) => update({ q: text })} placeholder="Search by title" style={{ flex: '1 1 280px' }} />
+          <select style={{ ...ui.input, height: 36, padding: '0 0.6rem' }} value={storeType} onChange={(e) => update({ store_type: e.target.value })} aria-label="Store type">
+            <option value="">All stores</option>
+            {Object.entries(STORE_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <select style={{ ...ui.input, height: 36, padding: '0 0.6rem' }} value={tag} onChange={(e) => update({ tag: e.target.value })} aria-label="Tag">
+            <option value="">Any tag</option>
+            {[...new Set([...QUICK_TAGS, ...(tag ? [tag] : [])])].map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
         </div>
 
         {error && <p style={ui.error}>{error}</p>}
         {results === null && !error && <p style={ui.muted}>Type at least 2 letters, or pick a store type or tag.</p>}
 
         {results && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div style={{ borderBottom: `1px solid ${C.border}` }}>
             {results.map((g) => (
-              <Link key={g.game_id} to={`/games/${g.game_id}`} style={s.result}>
-                <span style={{ color: C.text, fontWeight: 600, flex: 1 }}>{g.title}</span>
-                {g.on_watchlist && <span style={ui.tag}>watching</span>}
-                <span style={{ ...ui.muted, width: 110, textAlign: 'right' }}>{g.stores_found} {g.stores_found === 1 ? 'store' : 'stores'}</span>
-                <span style={{ color: C.text, fontWeight: 700, width: 170, textAlign: 'right' }}>
-                  {g.best_price != null ? <>{money(g.best_price)} <span style={ui.muted}>on {g.best_store}</span></> : <span style={ui.muted}>no price yet</span>}
+              <Link key={g.game_id} to={`/games/${g.game_id}`} className="gb-row" style={s.result}>
+                <Cover game={g} width={40} />
+                <span style={{ color: C.text, fontWeight: 600, flex: 1, minWidth: 0 }}>{g.title}</span>
+                {g.on_watchlist && <span className="gb-hide-phone" style={ui.tag}>watching</span>}
+                <span className="gb-hide-phone" style={{ ...ui.muted, width: 80, textAlign: 'right' }}>{g.stores_found} {g.stores_found === 1 ? 'store' : 'stores'}</span>
+                <span style={{ color: C.text, fontWeight: 700, textAlign: 'right' }} className="gb-price">
+                  {g.best_price != null ? <>{money(g.best_price)} <span className="gb-store" style={ui.muted}>on {g.best_store}</span></> : <span style={ui.muted}>no price yet</span>}
                 </span>
               </Link>
             ))}
@@ -92,5 +86,5 @@ export default function Browse() {
 }
 
 const s = {
-  result: { display: 'flex', alignItems: 'center', gap: '0.75rem', background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: '0.8rem 1.1rem', textDecoration: 'none', fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' },
+  result: { display: 'flex', alignItems: 'center', gap: '1rem', borderTop: `1px solid ${C.border}`, padding: '0.55rem 0.4rem', textDecoration: 'none', fontSize: '1rem', fontVariantNumeric: 'tabular-nums' },
 }

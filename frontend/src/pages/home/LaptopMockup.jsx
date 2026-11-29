@@ -96,7 +96,7 @@ function PosterRow({ games, dir, speed }) {
 
 function Poster({ game }) {
   return (
-    <div style={{ position: 'relative', width: 110, height: 155, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}>
+    <div style={{ position: 'relative', width: 110, height: 155, borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
       <img
         src={game.img}
         alt={game.title}

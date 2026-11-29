@@ -19,11 +19,11 @@ const CheckIcon = ({ size = 12, color = 'currentColor' }) => (
 )
 
 /* ── Shared tokens ──────────────────────────────────────────────── */
-const H      = 40
-const R      = 8
-const BORDER = '1px solid rgba(255,255,255,0.1)'
-const BG     = 'rgba(12,12,12,0.55)'
-const FONT   = { fontSize: '0.85rem', fontFamily: 'system-ui, sans-serif', color: '#e2e8f0' }
+const H      = 36
+const R      = 3
+const BORDER = '1px solid #2b302e'
+const BG     = '#171a19'
+const FONT   = { fontSize: '0.85rem', fontFamily: 'Barlow, system-ui, sans-serif', color: '#e2e8f0' }
 
 /* ── Click-outside hook ─────────────────────────────────────────── */
 function useClickOutside(ref, fn) {
@@ -244,8 +244,6 @@ const c = {
     flex: '1 1 240px',
     height: H,
     background: BG,
-    backdropFilter: 'blur(8px)',
-    WebkitBackdropFilter: 'blur(8px)',
     border: BORDER,
     borderRadius: R,
     transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
@@ -253,7 +251,7 @@ const c = {
   },
   searchFocused: {
     borderColor: '#2fd06a',
-    boxShadow: '0 0 0 3px rgba(47,208,106,0.15)',
+    
   },
   searchIcon: {
     position: 'absolute',
@@ -291,7 +289,7 @@ const c = {
     right: 10,
     background: 'rgba(255,255,255,0.06)',
     border: '1px solid rgba(255,255,255,0.1)',
-    borderRadius: 4,
+    borderRadius: 3,
     padding: '0 5px',
     fontSize: '0.7rem',
     color: 'rgba(255,255,255,0.3)',
@@ -308,8 +306,6 @@ const c = {
     height: H,
     padding: '0 12px',
     background: BG,
-    backdropFilter: 'blur(8px)',
-    WebkitBackdropFilter: 'blur(8px)',
     border: BORDER,
     borderRadius: R,
     cursor: 'pointer',
@@ -350,7 +346,7 @@ const c = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '7px 10px',
-    borderRadius: 6,
+    borderRadius: 3,
     cursor: 'pointer',
     gap: '1.5rem',
     ...FONT,
@@ -371,7 +367,7 @@ const c = {
     color: 'rgba(255,255,255,0.38)',
     fontSize: '0.8rem',
     cursor: 'pointer',
-    fontFamily: 'system-ui, sans-serif',
+    fontFamily: 'Barlow, system-ui, sans-serif',
     padding: '0 2px',
     textDecoration: 'underline',
     textUnderlineOffset: 2,

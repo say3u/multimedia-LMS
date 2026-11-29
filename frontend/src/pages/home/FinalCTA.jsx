@@ -14,7 +14,7 @@ export default function FinalCTA() {
           fontWeight: 700,
           fontSize: '1rem',
           padding: '0.9rem 2.25rem',
-          borderRadius: 100,
+          borderRadius: 3,
           textDecoration: 'none',
         }}
       >

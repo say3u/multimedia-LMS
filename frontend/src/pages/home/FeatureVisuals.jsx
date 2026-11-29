@@ -56,15 +56,15 @@ export function IntegrationsVisual() {
         {/* Store list */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
           {STORES.map(s => (
-            <div key={s.name} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.04)', borderRadius: 10, padding: '8px 12px' }}>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: s.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <div key={s.name} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.04)', borderRadius: 4, padding: '8px 12px' }}>
+              <div style={{ width: 30, height: 30, borderRadius: 4, background: s.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <img src={s.logo} alt={s.name} style={{ width: 17, height: 17, objectFit: 'contain' }} />
               </div>
               <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: 500 }}>{s.name}</span>
               <div style={{ marginLeft: 'auto', width: 6, height: 6, borderRadius: '50%', background: '#2fd06a', flexShrink: 0 }} />
             </div>
           ))}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderRadius: 10, padding: '6px 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderRadius: 4, padding: '6px 12px' }}>
             <div style={{ display: 'flex', gap: 4 }}>
               {['#5865f2','#9146ff','#e91e1e','#ff6b00'].map(c => (
                 <div key={c} style={{ width: 16, height: 16, borderRadius: 5, background: c, opacity: 0.7 }} />
@@ -81,7 +81,7 @@ export function IntegrationsVisual() {
 
         {/* GameBuddy hub */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          <div style={{ width: 54, height: 54, borderRadius: 16, background: '#2fd06a', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 24px rgba(47,208,106,0.35)' }}>
+          <div style={{ width: 54, height: 54, borderRadius: 4, background: '#2fd06a', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 24px rgba(47,208,106,0.35)' }}>
             <img src="/logomark.png" alt="GameBuddy" style={{ width: 34, height: 34, objectFit: 'contain' }} />
           </div>
           <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.08em' }}>GameBuddy</span>
@@ -109,7 +109,7 @@ export function MarqueeVisual() {
         <span style={{ color: '#2fd06a', fontSize: 10, fontWeight: 600 }}>Live prices</span>
       </div>
       {DEALS.map(deal => (
-        <div key={deal.title} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.03)', borderRadius: 10, padding: '8px 10px' }}>
+        <div key={deal.title} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.03)', borderRadius: 4, padding: '8px 10px' }}>
           <span style={{ background: '#2fd06a', color: '#000', fontSize: 9, fontWeight: 800, borderRadius: 6, padding: '3px 6px', flexShrink: 0 }}>-{deal.pct}%</span>
           <span style={{ flex: 1, color: '#e2e8f0', fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{deal.title}</span>
           <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 11, textDecoration: 'line-through', flexShrink: 0 }}>${deal.original}</span>
@@ -149,11 +149,11 @@ export function BadgesVisual() {
       <Mascot src="/mascot_3_backlog.png" side="right" rotate={-12} />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {BADGE_CATS.map((b, i) => (
-          <div key={b.label} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: '14px 10px', position: 'relative', textAlign: 'center' }}>
+          <div key={b.label} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 4, padding: '14px 10px', position: 'relative', textAlign: 'center' }}>
             <span style={{ fontSize: 26 }}>{b.emoji}</span>
             <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10, marginTop: 5 }}>{b.label}</div>
             {counts[i] > 0 && (
-              <div style={{ position: 'absolute', top: 7, right: 7, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 700, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>
+              <div style={{ position: 'absolute', top: 7, right: 7, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 700, minWidth: 16, height: 16, borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>
                 {counts[i]}
               </div>
             )}
@@ -187,7 +187,7 @@ export function NotificationVisual() {
           style={{
             background: 'rgba(25,28,45,0.96)',
             backdropFilter: 'blur(20px)',
-            borderRadius: 14,
+            borderRadius: 4,
             padding: '10px 13px',
             border: '1px solid rgba(255,255,255,0.07)',
             animation: REDUCE ? 'none' : 'slide-down 0.4s cubic-bezier(0.22,1,0.36,1) forwards',
@@ -245,7 +245,7 @@ const v = {
   card: {
     background: 'rgba(8,8,18,0.75)',
     backdropFilter: 'blur(16px)',
-    borderRadius: 18,
+    borderRadius: 4,
     padding: '1.25rem',
     border: '1px solid rgba(255,255,255,0.07)',
   },

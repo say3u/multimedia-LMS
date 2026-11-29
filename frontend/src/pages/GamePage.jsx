@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
+import Cover from '../components/Cover.jsx'
 import { api, currentUser } from '../api.js'
 import { C, ui, money, timeAgo, STORE_TYPE_LABEL } from '../ui.js'
 
@@ -31,8 +32,9 @@ export default function GamePage() {
 
   return (
     <Shell>
-      <div style={s.header}>
-        <div>
+      <div className="gb-game-head">
+        <Cover game={game} width={150} />
+        <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={ui.h1}>{game.title}</h1>
           <p style={ui.sub}>
             {[game.developer, game.release_year].filter(Boolean).join(' · ') || 'No details yet'}
@@ -42,7 +44,7 @@ export default function GamePage() {
             <p style={ui.sub}>Mod for <Link to={`/games/${game.base_game_id}`} style={ui.link}>{game.base_game_title}</Link></p>
           )}
           {game.tags?.length > 0 && (
-            <div style={{ ...ui.row, gap: '0.4rem', marginTop: '0.6rem' }}>
+            <div style={{ ...ui.row, gap: '0.9rem', marginTop: '0.5rem' }}>
               {game.tags.map((t) => <Link key={t} to={`/browse?tag=${encodeURIComponent(t)}`} style={ui.tag}>{t}</Link>)}
             </div>
           )}
@@ -84,7 +86,7 @@ export default function GamePage() {
                   <span key={u}>{i > 0 && ', '}<Link to={`/u/${u}`} style={ui.link}>@{u}</Link></span>
                 ))}
               </p>
-              <p style={{ ...ui.muted, fontSize: '0.75rem', marginTop: '0.4rem' }}>Good one to buy together when it goes on sale.</p>
+              <p style={{ ...ui.muted, fontSize: '0.85rem', marginTop: '0.4rem' }}>Good one to buy together when it goes on sale.</p>
             </section>
           )}
           <Mods game={game} />
@@ -147,7 +149,7 @@ function Stores({ stores }) {
               </span>
               <span style={{ color: st.discount_percent > 0 ? C.green : C.text, fontWeight: 700, width: 80, textAlign: 'right' }}>{money(st.price, st.currency)}</span>
               <span style={{ ...ui.muted, width: 60, textAlign: 'right' }}>{st.discount_percent > 0 ? `−${st.discount_percent}%` : ''}</span>
-              <span style={{ ...ui.muted, width: 130, textAlign: 'right' }}>low {money(st.lowest_ever, st.currency)}</span>
+              <span style={{ ...ui.muted, width: 100, textAlign: 'right' }} className="gb-hide-phone">low {money(st.lowest_ever, st.currency)}</span>
             </div>
           ))}
         </div>
@@ -189,7 +191,7 @@ function PriceChart({ history }) {
       </svg>
       <div style={{ ...ui.row, gap: '1rem', marginTop: '0.4rem' }}>
         {stores.map((store, i) => (
-          <span key={store} style={{ ...ui.muted, fontSize: '0.75rem' }}>
+          <span key={store} style={{ ...ui.muted, fontSize: '0.85rem' }}>
             <span style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>●</span> {store}
           </span>
         ))}
@@ -257,7 +259,7 @@ function WatchlistBox({ game, onChange }) {
         onClick={() => run(() => api(`/api/watchlist/${game.game_id}`, { method: 'PATCH', body: { target_price: num(target), min_price: num(min) } }), 'Saved')}>
         Save
       </button>
-      <p style={{ ...ui.muted, fontSize: '0.75rem', marginTop: '0.4rem' }}>Leave the first box empty for "anything under".</p>
+      <p style={{ ...ui.muted, fontSize: '0.85rem', marginTop: '0.4rem' }}>Leave both empty to hear about any drop.</p>
 
       <hr style={s.hr} />
       <div style={{ ...ui.row }}>
@@ -315,7 +317,7 @@ function LogPrice({ gameId, onLogged }) {
   return (
     <section style={ui.section}>
       <h2 style={ui.h2}>Log a price</h2>
-      <p style={{ ...ui.muted, fontSize: '0.75rem', marginBottom: '0.6rem' }}>You added this game, so you can log prices you find for it. Anyone watching it gets alerted.</p>
+      <p style={{ ...ui.muted, fontSize: '0.85rem', marginBottom: '0.6rem' }}>You added this game, so you can log prices you find for it. Anyone watching it gets alerted.</p>
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         <input style={ui.input} placeholder="Store (e.g. itch.io)" value={form.store} onChange={set('store')} required />
         <div style={{ ...ui.row, gap: '0.4rem', flexWrap: 'nowrap' }}>
@@ -392,7 +394,7 @@ function Reviews({ gameId }) {
             <Link to={`/u/${r.username}`} style={ui.link}>@{r.username}</Link>
             {r.is_friend && <span style={ui.tag}>following</span>}
             <span style={{ color: C.text, fontWeight: 700 }}>{r.rating}/10</span>
-            <span style={{ ...ui.muted, fontSize: '0.75rem' }}>{timeAgo(r.created_at)}</span>
+            <span style={{ ...ui.muted, fontSize: '0.85rem' }}>{timeAgo(r.created_at)}</span>
           </div>
           {r.review_text && <p style={{ ...ui.muted, marginTop: '0.35rem', lineHeight: 1.5 }}>{r.review_text}</p>}
         </div>
@@ -403,13 +405,12 @@ function Reviews({ gameId }) {
 }
 
 const s = {
-  header:   { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', margin: '1rem 0 1.75rem' },
-  columns:  { display: 'flex', gap: '1.25rem', alignItems: 'flex-start', flexWrap: 'wrap' },
-  mainCol:  { flex: '1 1 520px', display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0 },
-  sideCol:  { flex: '0 1 300px', display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 260 },
-  bigPrice: { fontSize: '2rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1 },
-  was:      { fontSize: '0.9rem', color: 'rgba(255,255,255,0.3)', textDecoration: 'line-through' },
-  badge:    { fontSize: '0.75rem', fontWeight: 800, color: '#052e16', background: C.green, borderRadius: 5, padding: '2px 6px' },
+  columns:  { display: 'flex', gap: '0 3rem', alignItems: 'flex-start', flexWrap: 'wrap' },
+  mainCol:  { flex: '1 1 480px', minWidth: 0 },
+  sideCol:  { flex: '1 1 280px', maxWidth: 420, minWidth: 0 },
+  bigPrice: { fontSize: '2.4rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', lineHeight: 1 },
+  was:      { fontSize: '0.9rem', color: '#98a19d', textDecoration: 'line-through' },
+  badge:    { fontSize: '1rem', fontWeight: 600, color: C.green },
   storeRow: { display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 0', borderTop: `1px solid ${C.border}`, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' },
   check:    { display: 'flex', alignItems: 'center', gap: '0.5rem', color: C.text, fontSize: '0.9rem', cursor: 'pointer' },
   hr:       { border: 'none', borderTop: `1px solid ${C.border}`, margin: '1rem 0' },

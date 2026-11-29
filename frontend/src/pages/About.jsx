@@ -121,7 +121,7 @@ export default function Blog() {
 const s = {
   page: {
     background: '#000',
-    fontFamily: 'system-ui, sans-serif',
+    fontFamily: 'Barlow, system-ui, sans-serif',
     color: '#fff',
     minHeight: '100vh',
   },
@@ -174,7 +174,7 @@ const s = {
     letterSpacing: '0.08em',
     textTransform: 'uppercase',
     padding: '0.35rem 0.85rem',
-    borderRadius: 99,
+    borderRadius: 3,
     border: '1px solid rgba(47,208,106,0.25)',
   },
   heroTitle: {
@@ -248,7 +248,7 @@ const s = {
   card: {
     background: '#0d0d0d',
     border: '1px solid rgba(255,255,255,0.07)',
-    borderRadius: 16,
+    borderRadius: 3,
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
@@ -272,7 +272,7 @@ const s = {
   avatar: {
     width: 80,
     height: 80,
-    borderRadius: '50%',
+    borderRadius: 3,
     background: 'rgba(47,208,106,0.18)',
     border: '2px solid rgba(47,208,106,0.3)',
     color: '#2fd06a',

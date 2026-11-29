@@ -128,8 +128,8 @@ export default function Profile() {
 }
 
 const s = {
-  avatar:   { width: 56, height: 56, borderRadius: '50%', background: C.green, color: '#080808', fontWeight: 800, fontSize: '1.1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  columns:  { display: 'flex', gap: '1.25rem', alignItems: 'flex-start', flexWrap: 'wrap' },
-  row:      { display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0', borderTop: `1px solid ${C.border}`, textDecoration: 'none', fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' },
-  activity: { margin: 0, padding: '0.5rem 0', borderTop: `1px solid ${C.border}`, fontSize: '0.9rem', lineHeight: 1.4 },
+  avatar:   { width: 56, height: 56, borderRadius: 3, background: '#262b29', color: C.text, fontWeight: 800, fontSize: '1.1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  columns:  { display: 'flex', gap: '0 3rem', alignItems: 'flex-start', flexWrap: 'wrap' },
+  row:      { display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0', borderTop: `1px solid ${C.border}`, textDecoration: 'none', fontSize: '1rem', fontVariantNumeric: 'tabular-nums' },
+  activity: { margin: 0, padding: '0.5rem 0', borderTop: `1px solid ${C.border}`, fontSize: '1rem', lineHeight: 1.4 },
 }

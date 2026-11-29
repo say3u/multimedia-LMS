@@ -1,0 +1,21 @@
+/* site-wide basics: font, focus outline, a few hover states */
+body { background: #0d0f0e; color: #e8ebe9; font-family: Barlow, system-ui, sans-serif; font-size: 16px; line-height: 1.45; }
+button, input, select, textarea { font-family: inherit; }
+h1, h2, h3 { font-family: 'Barlow Semi Condensed', Barlow, system-ui, sans-serif; text-wrap: balance; }
+:focus-visible { outline: 2px solid #2fd06a; outline-offset: 2px; }
+.gb-row:hover { background: #151817; }
+.gb-link:hover { text-decoration: underline; }
+.gb-nav-search { width: 260px; }
+.gb-price { width: 220px; flex-shrink: 0; }
+
+/* game page header: cover next to the title */
+.gb-game-head { display: flex; gap: 1.75rem; align-items: flex-end; margin: 1.25rem 0 2rem; }
+
+@media (max-width: 640px) {
+  .gb-nav-search { display: none; }          /* browse has the search on phones */
+  .gb-hide-phone { display: none !important; }
+  .gb-price { width: 110px; }
+  .gb-store { display: block; }
+  .gb-game-head { gap: 1rem; align-items: flex-start; }
+  .gb-game-head > :first-child { width: 96px !important; }
+}

@@ -169,8 +169,8 @@ function Field({ label, children, grow }) {
 }
 
 const s = {
-  results:    { display: 'flex', flexDirection: 'column', background: C.field, border: `1px solid ${C.border}`, borderRadius: 8, overflow: 'hidden' },
-  resultItem: { background: 'none', border: 'none', borderBottom: `1px solid ${C.border}`, color: C.text, textAlign: 'left', padding: '0.55rem 0.85rem', cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'system-ui, sans-serif' },
+  results:    { display: 'flex', flexDirection: 'column', background: C.field, border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' },
+  resultItem: { background: 'none', border: 'none', borderBottom: `1px solid ${C.border}`, color: C.text, textAlign: 'left', padding: '0.55rem 0.85rem', cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'Barlow, system-ui, sans-serif' },
   x:          { background: 'none', border: 'none', color: C.muted, cursor: 'pointer' },
-  warn:       { background: '#f59e0b14', border: '1px solid #f59e0b55', borderRadius: 8, padding: '0.75rem 1rem', color: C.text, fontSize: '0.875rem' },
+  warn:       { background: '#f59e0b14', border: '1px solid #f59e0b55', borderRadius: 3, padding: '0.75rem 1rem', color: C.text, fontSize: '0.875rem' },
 }

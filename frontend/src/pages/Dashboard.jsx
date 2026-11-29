@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
+import Cover from '../components/Cover.jsx'
 import AddGameModal from '../components/AddGameModal.jsx'
-import WaveCanvas from '../components/WaveCanvas.jsx'
 import DashboardControls from '../components/DashboardControls.jsx'
 
 const TAB_STATUSES = {
@@ -119,10 +119,6 @@ export default function Dashboard() {
 
   return (
     <div style={s.page}>
-      <div style={s.topWave} aria-hidden="true">
-        <WaveCanvas wrapperStyle={s.waveLayer} />
-        <div style={s.waveFade} />
-      </div>
       <Nav />
       <div style={s.body}>
         {!loading && (
@@ -243,10 +239,7 @@ function GameCard({ ug }) {
       onClick={() => navigate(`/games/${game.game_id}`)}
     >
       <div style={s.coverWrap}>
-        {game.icon_url
-          ? <img src={game.icon_url} alt={title} style={s.cover} />
-          : <div style={s.coverPlaceholder} />
-        }
+        <Cover game={game} width="100%" />
 
       </div>
 
@@ -288,40 +281,37 @@ function GameCard({ ug }) {
 
 
 const s = {
-  page:            { minHeight: '100vh', background: '#080808', fontFamily: 'system-ui, sans-serif', position: 'relative' },
-  topWave:         { position: 'absolute', top: 0, left: 0, right: 0, height: '520px', overflow: 'hidden', pointerEvents: 'none', zIndex: 0 },
-  waveLayer:       { pointerEvents: 'none', position: 'absolute', inset: '-4rem 0 0 0', bottom: 0, zIndex: 0, opacity: 0.22, mixBlendMode: 'screen', WebkitMaskImage: 'linear-gradient(180deg, black 0%, black 55%, transparent 100%)', maskImage: 'linear-gradient(180deg, black 0%, black 55%, transparent 100%)' },
-  waveFade:        { pointerEvents: 'none', position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(180deg, rgba(8,8,8,0) 18%, rgba(8,8,8,0.75) 45%, rgba(8,8,8,1) 62%)' },
-  body:            { padding: '1.25rem 4rem 3rem', position: 'relative', zIndex: 1 },
+  page:            { minHeight: '100vh', background: '#0d0f0e', fontFamily: 'Barlow, system-ui, sans-serif', position: 'relative' },
+  body:            { padding: '0.5rem clamp(1rem, 4vw, 2.5rem) 4rem', maxWidth: 1320, margin: '0 auto', position: 'relative', zIndex: 1 },
   content:         { display: 'flex', flexDirection: 'column', gap: '1.5rem' },
   controlsWrap:    { marginBottom: '1.5rem' },
   pageHeader:      { display: 'flex', flexDirection: 'column', gap: '0.3rem', marginBottom: '2rem' },
-  emptyState:      { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', padding: '4rem 2rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'system-ui, sans-serif' },
+  emptyState:      { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', padding: '4rem 2rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow, system-ui, sans-serif' },
   emptyStateText:  { fontSize: '0.95rem', margin: 0 },
-  emptyStateClear: { background: 'none', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 8, padding: '0.4rem 1rem', color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem', fontFamily: 'system-ui, sans-serif', cursor: 'pointer' },
-  headerTitle:     { fontSize: 28, fontWeight: 700, color: '#fff', margin: 0, lineHeight: 1.2, fontFamily: 'system-ui, sans-serif' },
-  headerName:      { color: '#2fd06a' },
-  headerSub:       { fontSize: 14, color: 'rgba(255,255,255,0.55)', margin: 0, fontFamily: 'system-ui, sans-serif' },
-  grid:            { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1.25rem' },
-  card:            { background: '#111', borderRadius: 10, overflow: 'hidden', display: 'flex', flexDirection: 'column', border: '1px solid transparent', transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease', cursor: 'pointer' },
-  cardHover:       { transform: 'translateY(-4px)', boxShadow: '0 6px 20px rgba(47,208,106,0.08)', borderColor: 'rgba(47,208,106,0.15)' },
+  emptyStateClear: { background: 'none', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 3, padding: '0.4rem 1rem', color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem', fontFamily: 'Barlow, system-ui, sans-serif', cursor: 'pointer' },
+  headerTitle:     { fontSize: 'clamp(1.9rem, 4vw, 2.5rem)', fontWeight: 700, color: '#fff', margin: '1rem 0 0', lineHeight: 1.1 },
+  headerName:      { color: 'inherit' },
+  headerSub:       { fontSize: 14, color: 'rgba(255,255,255,0.55)', margin: 0, fontFamily: 'Barlow, system-ui, sans-serif' },
+  grid:            { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(150px, 42%), 1fr))', gap: '1.5rem 1.25rem' },
+  card:            { background: 'none', borderRadius: 3, overflow: 'hidden', display: 'flex', flexDirection: 'column', border: '1px solid transparent', transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease', cursor: 'pointer' },
+  cardHover:       { outline: '2px solid #2fd06a', outlineOffset: 3 },
   coverWrap:       { position: 'relative' },
   cover:           { width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' },
   coverPlaceholder:{ width: '100%', aspectRatio: '2/3', background: '#1e1e1e' },
-  cardBody:        { padding: '0.6rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1 },
-  cardTitle:       { color: '#e2e8f0', fontSize: '0.8rem', fontWeight: 600, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  cardEdition:     { color: 'rgba(255,255,255,0.28)', fontSize: '0.68rem', fontWeight: 500, margin: 0, minHeight: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  priceSection:    { borderTop: '1px solid rgba(255,255,255,0.06)', marginTop: '0.35rem', paddingTop: '0.4rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' },
+  cardBody:        { padding: '0.6rem 0.1rem', display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1 },
+  cardTitle:       { color: '#e8ebe9', fontSize: '0.98rem', fontWeight: 600, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  cardEdition:     { color: '#98a19d', fontSize: '0.85rem', fontWeight: 500, margin: 0, minHeight: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  priceSection:    { marginTop: '0.1rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' },
   priceTop:        { display: 'flex', alignItems: 'baseline', gap: '0.4rem', flexWrap: 'wrap' },
   priceMain:       { fontSize: '1.15rem', fontWeight: 800, color: '#2fd06a', fontVariantNumeric: 'tabular-nums', lineHeight: 1 },
   priceMuted:      { fontSize: '1.15rem', fontWeight: 800, color: '#e2e8f0', fontVariantNumeric: 'tabular-nums', lineHeight: 1 },
-  priceOriginal:   { fontSize: '0.7rem', fontWeight: 500, color: 'rgba(255,255,255,0.3)', textDecoration: 'line-through', fontVariantNumeric: 'tabular-nums' },
-  discountBadge:   { fontSize: '0.6rem', fontWeight: 800, color: '#052e16', background: '#2fd06a', borderRadius: 5, padding: '1px 5px' },
+  priceOriginal:   { fontSize: '0.85rem', fontWeight: 500, color: '#98a19d', textDecoration: 'line-through', fontVariantNumeric: 'tabular-nums' },
+  discountBadge:   { fontSize: '0.85rem', fontWeight: 800, color: '#052e16', background: '#2fd06a', borderRadius: 3, padding: '1px 5px' },
   priceMeta:       { display: 'flex', alignItems: 'center', gap: '0.5rem' },
-  historicalLow:   { fontSize: '0.62rem', color: 'rgba(255,255,255,0.3)', fontVariantNumeric: 'tabular-nums' },
-  priceStore:      { fontSize: '0.62rem', color: 'rgba(255,255,255,0.3)' },
-  badge:           { alignSelf: 'flex-start', background: '#2fd06a18', color: '#2fd06a', fontSize: '0.65rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: 20, marginTop: '0.25rem' },
-  emptyCard:       { background: 'none', border: '2px dashed #2a2a2a', borderRadius: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', cursor: 'pointer', aspectRatio: '2/3', width: '100%' },
-  emptyPlus:       { color: '#3a3a3a', fontSize: '1.75rem', lineHeight: 1 },
-  emptyLabel:      { color: '#3a3a3a', fontSize: '0.75rem', fontFamily: 'system-ui, sans-serif', fontWeight: 600, textAlign: 'center', padding: '0 0.5rem' },
+  historicalLow:   { fontSize: '0.85rem', color: '#98a19d', fontVariantNumeric: 'tabular-nums' },
+  priceStore:      { fontSize: '0.85rem', color: '#98a19d' },
+  badge:           { alignSelf: 'flex-start', color: '#98a19d', fontSize: '0.85rem', marginTop: '0.1rem' },
+  emptyCard:       { background: 'none', border: '2px dashed #2a2a2a', borderRadius: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', cursor: 'pointer', aspectRatio: '2/3', width: '100%' },
+  emptyPlus:       { color: '#98a19d', fontSize: '1.75rem', lineHeight: 1 },
+  emptyLabel:      { color: '#98a19d', fontSize: '0.85rem', fontFamily: 'Barlow, system-ui, sans-serif', fontWeight: 600, textAlign: 'center', padding: '0 0.5rem' },
 }

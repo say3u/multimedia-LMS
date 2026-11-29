@@ -22,29 +22,9 @@ export default function HeroContent() {
       </div>
 
       <div className="hero-phone">
-        <Blob style={{ width: 240, height: 240, top: '0%',   left: '0%',  animationDelay: '0s',   animationDuration: '6s' }} />
-        <Blob style={{ width: 160, height: 160, bottom: '5%', right: '0%', animationDelay: '-3s',  animationDuration: '8s', background: 'radial-gradient(circle, rgba(90,50,255,0.18) 0%, transparent 70%)' }} />
-        <Blob style={{ width: 90,  height: 90,  top: '55%',  left: '-5%', animationDelay: '-1.5s', animationDuration: '5s' }} />
         <LaptopMockup />
       </div>
     </div>
-  )
-}
-
-function Blob({ style }) {
-  return (
-    <div
-      className="gb-floating"
-      style={{
-        position: 'absolute',
-        borderRadius: '50%',
-        pointerEvents: 'none',
-        background: 'radial-gradient(circle, rgba(47,208,106,0.2) 0%, transparent 70%)',
-        animation: 'float 6s ease-in-out infinite',
-        zIndex: 0,
-        ...style,
-      }}
-    />
   )
 }
 
@@ -77,12 +57,7 @@ const h = {
     color: '#f0f4f8',
   },
 
-  buddyWord: {
-    background: 'linear-gradient(135deg, #a8ff78 0%, #2fd06a 55%)',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    backgroundClip: 'text',
-  },
+  buddyWord: { color: '#2fd06a' },
 
   sub: {
     position: 'relative',
@@ -110,7 +85,7 @@ const h = {
     fontWeight: 700,
     fontSize: '0.95rem',
     padding: '0.8rem 1.75rem',
-    borderRadius: 100,
+    borderRadius: 3,
     textDecoration: 'none',
     letterSpacing: '-0.01em',
   },

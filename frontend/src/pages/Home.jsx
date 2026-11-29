@@ -9,7 +9,7 @@ import './home/home.css'
 export default function Home() {
 
   return (
-    <main style={{ background: '#000', fontFamily: 'system-ui, sans-serif', color: '#fff' }}>
+    <main style={{ background: '#000', fontFamily: 'Barlow, system-ui, sans-serif', color: '#fff' }}>
       {/* ── Hero ── */}
       <section style={s.hero}>
         <WaveCanvas wrapperStyle={s.waveLayer} />

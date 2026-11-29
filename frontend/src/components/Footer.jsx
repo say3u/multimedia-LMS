@@ -71,7 +71,7 @@ const f = {
     position: 'relative',
     isolation: 'isolate',
     overflow: 'hidden',
-    fontFamily: 'system-ui, sans-serif',
+    fontFamily: 'Barlow, system-ui, sans-serif',
     color: '#fff',
     padding: '7rem 2rem 2rem',
   },
