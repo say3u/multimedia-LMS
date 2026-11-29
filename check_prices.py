@@ -1,0 +1,147 @@
+"""
+check_prices.py
+
+the scheduled price check (a must-have in our design doc). the import
+scripts find NEW games by title -- this one re-checks every game we
+already have, using each store's own id from game_sources, so it can't
+grab the wrong game. every price goes through record_price_check, which
+logs it to price_history and creates alerts.
+
+    python check_prices.py
+
+runs once and exits. railway runs it on a cron schedule (see README).
+if one store is down the others still get checked.
+"""
+
+import sys
+import time
+from datetime import datetime
+
+import mysql.connector
+import requests
+
+from db_config import connection_settings
+
+TIMEOUT = 25
+BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                         "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"}
+EPIC_QUERY = """query q($keywords: String, $country: String!, $count: Int) {
+  Catalog { searchStore(keywords: $keywords, country: $country, count: $count) {
+    elements { id price(country: $country) { totalPrice {
+      discountPrice originalPrice currencyInfo { decimals } } } } } } }"""
+
+
+def chunks(items, size):
+    for i in range(0, len(items), size):
+        yield items[i:i + size]
+
+
+# each of these takes a store's listings and yields
+# (listing, price, regular_price) for the ones it got a price for
+
+def steam(listings):
+    # price_overview is the one filter steam lets you ask for in bulk
+    for group in chunks(listings, 50):
+        r = requests.get("https://store.steampowered.com/api/appdetails", timeout=TIMEOUT, params={
+            "appids": ",".join(l["external_id"] for l in group), "cc": "us", "filters": "price_overview"})
+        r.raise_for_status()
+        data = r.json() or {}
+        for l in group:
+            info = (data.get(l["external_id"]) or {}).get("data")
+            # free games come back as an empty list instead of an object
+            p = info.get("price_overview") if isinstance(info, dict) else None
+            if p and p["currency"] == "USD":
+                yield l, p["final"] / 100, p["initial"] / 100
+        time.sleep(1.5)
+
+
+def gog(listings):
+    # gog allows about 200 of these an hour
+    for l in listings:
+        r = requests.get(f"https://api.gog.com/products/{l['external_id']}/prices",
+                         params={"countryCode": "US"}, timeout=TIMEOUT)
+        if r.status_code not in (200, 404):  # 404 = not sold anymore
+            r.raise_for_status()
+        if r.ok:
+            for p in r.json().get("_embedded", {}).get("prices", []):
+                if p["currency"]["code"] == "USD":  # "999 USD" = $9.99
+                    yield l, int(p["finalPrice"].split()[0]) / 100, int(p["basePrice"].split()[0]) / 100
+                    break
+        time.sleep(1)
+
+
+def epic(listings):
+    # epic has no lookup by id that we can use, so search the title and
+    # only accept the result with the exact id we saved
+    for l in listings:
+        r = requests.post("https://store.epicgames.com/graphql", headers=BROWSER, timeout=TIMEOUT, json={
+            "query": EPIC_QUERY, "variables": {"keywords": l["store_title"], "country": "US", "count": 20}})
+        r.raise_for_status()
+        for e in r.json()["data"]["Catalog"]["searchStore"]["elements"]:
+            if e["id"] == l["external_id"]:
+                p = e["price"]["totalPrice"]
+                scale = 10 ** p["currencyInfo"]["decimals"]
+                yield l, p["discountPrice"] / scale, p["originalPrice"] / scale
+                break
+        time.sleep(1.5)
+
+
+def app_store(listings):
+    for group in chunks(listings, 100):
+        r = requests.get("https://itunes.apple.com/lookup", timeout=TIMEOUT, params={
+            "id": ",".join(l["external_id"] for l in group), "country": "us"})
+        r.raise_for_status()
+        found = {str(x["trackId"]): x for x in r.json()["results"]}
+        for l in group:
+            x = found.get(l["external_id"])
+            if x and x.get("price") is not None and x.get("currency") == "USD":
+                yield l, float(x["price"]), None  # apple doesn't give a normal price
+        time.sleep(3)
+
+
+STORES = {"Steam": steam, "GOG": gog, "Epic Games Store": epic, "Apple App Store": app_store}
+
+
+def main():
+    conn = mysql.connector.connect(**connection_settings())
+    cur = conn.cursor(dictionary=True)
+    failed = 0
+
+    for store, check in STORES.items():
+        cur.execute("""
+            SELECT l.listing_id, l.current_price, gs.external_id, gs.store_title
+            FROM listings l
+            JOIN platforms p     ON p.platform_id = l.platform_id
+            JOIN game_sources gs ON gs.game_id = l.game_id AND gs.platform_id = l.platform_id
+            WHERE p.name = %s
+            ORDER BY l.last_checked_at
+        """, (store,))
+        listings = cur.fetchall()
+        if not listings:
+            continue
+
+        checked, changed, error = 0, 0, None
+        try:
+            for l, price, regular in check(listings):
+                cur.callproc("record_price_check", [l["listing_id"], price, regular])
+                checked += 1
+                if l["current_price"] is None or float(l["current_price"]) != round(price, 2):
+                    changed += 1
+        except Exception as e:  # one store being down shouldn't stop the rest
+            error = str(e)[:500]
+
+        status = "success" if checked == len(listings) else "partial" if checked else "failed"
+        failed += status == "failed"
+        cur.execute("""INSERT INTO import_log (source, run_at, items_added, items_updated, status, error_message)
+                       VALUES (%s, %s, 0, %s, %s, %s)""",
+                    (f"price check: {store}", datetime.now(), checked, status, error))
+        conn.commit()
+        print(f"{store}: {checked}/{len(listings)} checked, {changed} changed"
+              + (f"  ({error})" if error else ""), flush=True)
+
+    conn.close()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
