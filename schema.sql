@@ -469,6 +469,7 @@ CREATE PROCEDURE record_price_check (
 BEGIN
     DECLARE v_game_id INT DEFAULT NULL;
     DECLARE v_history_id INT DEFAULT NULL;
+    DECLARE v_old_price DECIMAL(8,2) DEFAULT NULL;
 
     -- same deal as borrow_item. without this, if say the listings UPDATE
     -- failed, the price_history row would already be in there and the
@@ -489,7 +490,7 @@ BEGIN
             SET MESSAGE_TEXT = 'Prices must be non-negative.';
     END IF;
 
-    SELECT g.game_id INTO v_game_id
+    SELECT g.game_id, l.current_price INTO v_game_id, v_old_price
     FROM games g
     JOIN listings l ON l.game_id = g.game_id
     WHERE l.listing_id = p_listing_id
@@ -511,7 +512,8 @@ BEGIN
         last_checked_at = NOW()
     WHERE listing_id = p_listing_id;
 
-        -- Notify when the target is reached, then only for lower prices.
+    -- Notify when the target is reached, then only for lower prices.
+    -- no target set = any drop from this store's last price counts
     INSERT INTO notifications
         (user_game_id, price_history_id, target_price)
     SELECT
@@ -530,8 +532,8 @@ BEGIN
     WHERE ug.game_id = v_game_id
       AND ug.status = 'want_to_play'
       AND ug.notify_enabled = TRUE
-      AND ug.target_price IS NOT NULL
-      AND p_new_price <= ug.target_price
+      AND (p_new_price <= ug.target_price
+           OR (ug.target_price IS NULL AND p_new_price < v_old_price))
       AND (ug.min_price IS NULL OR p_new_price >= ug.min_price)  -- "between" alerts
       AND nc.check_interval_minutes > 0
     GROUP BY ug.user_game_id, ug.target_price
