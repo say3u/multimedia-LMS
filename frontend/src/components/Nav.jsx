@@ -70,7 +70,7 @@ export default function Nav() {
         )}
       </div>
       <div style={s.links}>
-        {user && pathname !== '/browse' && <div className="gb-nav-search"><GameSearch /></div>}
+        {user && <div className="gb-nav-search"><GameSearch /></div>}
         {user ? (
           <div style={s.profileWrap} ref={menuRef}>
             <button style={s.avatar} onClick={() => setOpen((v) => !v)} aria-label="User menu">

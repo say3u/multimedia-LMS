@@ -5,17 +5,33 @@ h1, h2, h3 { font-family: 'Barlow Semi Condensed', Barlow, system-ui, sans-serif
 :focus-visible { outline: 2px solid #2fd06a; outline-offset: 2px; }
 .gb-row:hover { background: #151817; }
 .gb-link:hover { text-decoration: underline; }
-.gb-nav-search { width: 260px; }
-.gb-price { width: 220px; flex-shrink: 0; }
+.gb-nav-search { width: min(440px, 42vw); }
+.gb-phone-search { display: none; }
+
+/* browse */
+.gb-browse { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 2.5rem; margin-top: 1.25rem; }
+.gb-filter-toggle { display: none; }
+.gb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.75rem 1.25rem; }
+.gb-deals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+.gb-card:hover img { filter: brightness(1.12); }
+.gb-card:hover span:nth-of-type(1) { text-decoration: underline; }
+.gb-option:hover { color: #e8ebe9 !important; }
 
 /* game page header: cover next to the title */
 .gb-game-head { display: flex; gap: 1.75rem; align-items: flex-end; margin: 1.25rem 0 2rem; }
 
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .gb-nav-search { display: none; }          /* browse has the search on phones */
+  .gb-phone-search { display: block; margin-top: 0.5rem; }
+  .gb-browse { grid-template-columns: 1fr; gap: 1rem; }
+  .gb-filter-toggle { display: block; width: 100%; }
+  .gb-filters { display: none; padding-top: 1rem; }
+  .gb-filters.open { display: block; }
+  .gb-deals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gb-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}
+@media (max-width: 640px) {
   .gb-hide-phone { display: none !important; }
-  .gb-price { width: 110px; }
-  .gb-store { display: block; }
   .gb-game-head { gap: 1rem; align-items: flex-start; }
   .gb-game-head > :first-child { width: 96px !important; }
 }

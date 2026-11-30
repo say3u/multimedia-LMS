@@ -1,90 +1,242 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
 import Cover from '../components/Cover.jsx'
 import GameSearch from '../components/GameSearch.jsx'
 import { api } from '../api.js'
 import { C, ui, money, STORE_TYPE_LABEL } from '../ui.js'
 
-// browse / search every game we have, filtered by tag (mod, vr,
-// obscure...) and store type (pc, mobile...). filters live in the url
-// like on the dashboard, so links like /browse?tag=mod work.
+// the catalogue: filters on the left, games on the right. with nothing
+// picked it starts with the biggest discounts. everything lives in the url
+// so links like /browse?tag=mod and the back button work.
 
-const QUICK_TAGS = ['mod', 'vr', 'co-op', 'obscure']
+const SORTS = [['popular', 'Most popular'], ['discount', 'Biggest discount'], ['price_asc', 'Lowest price'],
+               ['price_desc', 'Highest price'], ['new', 'Newest'], ['name', 'Name A–Z']]
+const PRICES = [['', 'Any price'], ['5', 'Under $5'], ['10', 'Under $10'], ['20', 'Under $20'], ['40', 'Under $40']]
+const FILTERS = ['q', 'genre', 'tag', 'store_type', 'max_price', 'on_sale']
 
 export default function Browse() {
   const [params, setParams] = useSearchParams()
-  const q         = params.get('q') || ''
-  const tag       = params.get('tag') || ''
-  const storeType = params.get('store_type') || ''
-  const [results, setResults] = useState(null)
-  const [error, setError]     = useState('')
+  const get   = (k) => params.get(k) || ''
+  const page  = Number(get('page')) || 1
+  const sort  = get('sort') || 'popular'
+  const plain = FILTERS.every((k) => !get(k)) && sort === 'popular' && page === 1
 
-  const update = (changes) => {
+  const [data, setData]       = useState(null)
+  const [deals, setDeals]     = useState([])
+  const [options, setOptions] = useState({ genres: [], tags: [], store_types: [] })
+  const [error, setError]     = useState('')
+  const [showFilters, setShowFilters] = useState(false)  // phones only
+
+  const set = (changes) => {
     const next = new URLSearchParams(params)
+    next.delete('page')
     Object.entries(changes).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)))
-    setParams(next, { replace: true })
+    setParams(next)
   }
+  const goPage = (n) => { set({ page: n > 1 ? String(n) : '' }); window.scrollTo(0, 0) }
+
+  useEffect(() => { api('/api/browse/filters').then(setOptions).catch(() => {}) }, [])
 
   useEffect(() => {
+    let stale = false
     setError('')
-    if (q.trim().length < 2 && !tag && !storeType) { setResults(null); return }
-    const qs = new URLSearchParams()
-    if (q.trim()) qs.set('q', q.trim())
-    if (tag) qs.set('tag', tag)
-    if (storeType) qs.set('store_type', storeType)
-    api(`/api/search?${qs}`).then((d) => setResults(d.results)).catch((e) => setError(e.message))
-  }, [q, tag, storeType])
+    api(`/api/browse?${params}`)
+      .then((d) => { if (!stale) setData(d) })
+      .catch((e) => { if (!stale) setError(e.message) })
+    return () => { stale = true }
+  }, [params])
+
+  useEffect(() => {
+    if (plain) api('/api/browse?on_sale=1&sort=discount').then((d) => setDeals(d.games.slice(0, 4))).catch(() => {})
+  }, [plain])
+
+  const picked = FILTERS.filter(get)
+  const title = get('q') ? `Results for “${get('q')}”` : get('on_sale') ? 'On sale' : 'All games'
 
   return (
     <div style={ui.page}>
       <Nav />
-      <div style={ui.body}>
-        <div style={{ margin: '1rem 0 1.5rem' }}>
-          <h1 style={ui.h1}>Browse games</h1>
-          <p style={ui.sub}>Search everything we track, including mods and games people added themselves.</p>
-        </div>
+      <div style={{ ...ui.body, maxWidth: 1320 }}>
+        <div className="gb-phone-search"><GameSearch /></div>
 
-        <div style={{ ...ui.row, marginBottom: '1.5rem' }}>
-          <GameSearch initial={q} onSearch={(text) => update({ q: text })} placeholder="Search by title" style={{ flex: '1 1 280px' }} />
-          <select style={{ ...ui.input, height: 36, padding: '0 0.6rem' }} value={storeType} onChange={(e) => update({ store_type: e.target.value })} aria-label="Store type">
-            <option value="">All stores</option>
-            {Object.entries(STORE_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-          <select style={{ ...ui.input, height: 36, padding: '0 0.6rem' }} value={tag} onChange={(e) => update({ tag: e.target.value })} aria-label="Tag">
-            <option value="">Any tag</option>
-            {[...new Set([...QUICK_TAGS, ...(tag ? [tag] : [])])].map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </div>
-
-        {error && <p style={ui.error}>{error}</p>}
-        {results === null && !error && <p style={ui.muted}>Type at least 2 letters, or pick a store type or tag.</p>}
-
-        {results && (
-          <div style={{ borderBottom: `1px solid ${C.border}` }}>
-            {results.map((g) => (
-              <Link key={g.game_id} to={`/games/${g.game_id}`} className="gb-row" style={s.result}>
-                <Cover game={g} width={40} />
-                <span style={{ color: C.text, fontWeight: 600, flex: 1, minWidth: 0 }}>{g.title}</span>
-                {g.on_watchlist && <span className="gb-hide-phone" style={ui.tag}>watching</span>}
-                <span className="gb-hide-phone" style={{ ...ui.muted, width: 80, textAlign: 'right' }}>{g.stores_found} {g.stores_found === 1 ? 'store' : 'stores'}</span>
-                <span style={{ color: C.text, fontWeight: 700, textAlign: 'right' }} className="gb-price">
-                  {g.best_price != null ? <>{money(g.best_price)} <span className="gb-store" style={ui.muted}>on {g.best_store}</span></> : <span style={ui.muted}>no price yet</span>}
-                </span>
-              </Link>
-            ))}
-            {results.length === 0 && <p style={ui.muted}>Nothing found.</p>}
-          </div>
+        {plain && deals.length > 0 && (
+          <section style={{ margin: '1.25rem 0 2.5rem' }}>
+            <div style={s.bar}>
+              <h2 style={{ ...ui.h1, fontSize: '1.6rem' }}>Biggest discounts</h2>
+              <button style={s.textBtn} onClick={() => set({ on_sale: '1', sort: 'discount' })}>See all deals</button>
+            </div>
+            <div className="gb-deals">{deals.map((g) => <Deal key={g.game_id} g={g} />)}</div>
+          </section>
         )}
 
-        <p style={{ ...ui.muted, marginTop: '2rem' }}>
-          Can't find it? <Link to="/games/new" style={ui.link}>Add it yourself</Link>. Mods, obscure or delisted games are all welcome.
-        </p>
+        <div className="gb-browse">
+          <aside>
+            <button type="button" className="gb-filter-toggle" style={ui.ghost} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+              {showFilters ? 'Hide filters' : `Filters${picked.length ? ` (${picked.length})` : ''}`}
+            </button>
+            <div className={showFilters ? 'gb-filters open' : 'gb-filters'}>
+              <label style={s.check}>
+                <input type="checkbox" checked={get('on_sale') === '1'} onChange={(e) => set({ on_sale: e.target.checked ? '1' : '' })} style={{ accentColor: C.green }} />
+                On sale only
+              </label>
+              <Group title="Price">
+                {PRICES.map(([v, l]) => <Option key={v} on={get('max_price') === v} onClick={() => set({ max_price: v })}>{l}</Option>)}
+              </Group>
+              <Group title="Store type">
+                <Option on={!get('store_type')} onClick={() => set({ store_type: '' })}>Any store</Option>
+                {options.store_types.map((t) => (
+                  <Option key={t.name} count={t.games} on={get('store_type') === t.name} onClick={() => set({ store_type: t.name })}>{STORE_TYPE_LABEL[t.name] || t.name}</Option>
+                ))}
+              </Group>
+              <Group title="Genre">
+                <Option on={!get('genre')} onClick={() => set({ genre: '' })}>Any genre</Option>
+                {options.genres.slice(0, 12).map((g) => (
+                  <Option key={g.name} count={g.games} on={get('genre') === g.name} onClick={() => set({ genre: g.name })}>{g.name}</Option>
+                ))}
+              </Group>
+              {(options.tags.length > 0 || get('tag')) && (
+                <Group title="Tag">
+                  <Option on={!get('tag')} onClick={() => set({ tag: '' })}>Any tag</Option>
+                  {options.tags.map((t) => <Option key={t.name} count={t.games} on={get('tag') === t.name} onClick={() => set({ tag: t.name })}>{t.name}</Option>)}
+                </Group>
+              )}
+            </div>
+          </aside>
+
+          <main style={{ minWidth: 0 }}>
+            <div style={s.bar}>
+              <h1 style={{ ...ui.h1, fontSize: '1.6rem' }}>
+                {title} {data && <span style={s.count}>{data.total}</span>}
+              </h1>
+              <div style={{ ...ui.row, gap: '1.2rem' }}>
+                {picked.length > 0 && <button style={s.textBtn} onClick={() => setParams({})}>Clear filters</button>}
+                <select style={{ ...ui.input, height: 38, padding: '0 0.6rem' }} value={sort} onChange={(e) => set({ sort: e.target.value === 'popular' ? '' : e.target.value })} aria-label="Sort by">
+                  {SORTS.map(([v, l]) => <option key={v} value={v}>{v === 'popular' && get('q') ? 'Best match' : l}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {error && <p style={ui.error}>{error}</p>}
+            {data && data.games.length > 0 && <div className="gb-grid">{data.games.map((g) => <Card key={g.game_id} g={g} />)}</div>}
+            {data && data.games.length === 0 && (
+              <p style={{ ...ui.muted, padding: '2rem 0' }}>No games match{picked.length > 1 ? ' all of those filters' : ''}.</p>
+            )}
+
+            {data?.pages > 1 && (
+              <div style={{ ...ui.row, justifyContent: 'center', marginTop: '2.5rem' }}>
+                <button style={{ ...ui.ghost, opacity: page > 1 ? 1 : 0.4 }} disabled={page <= 1} onClick={() => goPage(page - 1)}>Previous</button>
+                <span style={ui.muted}>Page {page} of {data.pages}</span>
+                <button style={{ ...ui.ghost, opacity: page < data.pages ? 1 : 0.4 }} disabled={page >= data.pages} onClick={() => goPage(page + 1)}>Next</button>
+              </div>
+            )}
+
+            {get('q') && <OnSteam q={get('q')} />}
+            <p style={{ ...ui.muted, marginTop: '2.5rem' }}>
+              Not on any store? <Link to="/games/new" style={ui.link}>Add a game or mod yourself</Link>
+            </p>
+          </main>
+        </div>
       </div>
     </div>
   )
 }
 
+function Group({ title, children }) {
+  return <div style={{ marginTop: '1.5rem' }}><h3 style={{ ...ui.h2, fontSize: '1rem', margin: '0 0 0.35rem' }}>{title}</h3>{children}</div>
+}
+
+function Option({ on, count, onClick, children }) {
+  return (
+    <button type="button" className="gb-option" style={{ ...s.option, ...(on ? s.optionOn : {}) }} aria-pressed={on} onClick={onClick}>
+      <span>{children}</span>{count != null && <span style={s.num}>{count}</span>}
+    </button>
+  )
+}
+
+function Price({ g, big }) {
+  if (g.best_price == null) return <span style={ui.muted}>No price yet</span>
+  const off = g.discount_percent > 0
+  return (
+    <span style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ fontSize: big ? '1.35rem' : '1.1rem', fontWeight: 700, color: off ? C.green : C.text }}>{g.best_price === 0 ? 'Free' : money(g.best_price)}</span>
+      {off && <span style={s.was}>{money(g.regular_price)}</span>}
+      {off && <span style={s.off}>−{g.discount_percent}%</span>}
+    </span>
+  )
+}
+
+function Card({ g }) {
+  return (
+    <Link to={`/games/${g.game_id}`} className="gb-card" style={s.card}>
+      <Cover game={g} width="100%" />
+      <span style={s.cardTitle}>{g.title}</span>
+      <Price g={g} />
+      <span style={s.small}>{g.my_status === 'want_to_play' ? 'On your watchlist' : g.my_status ? 'In your library' : g.store ? `on ${g.store}` : g.base_game_id ? 'Mod' : ''}</span>
+    </Link>
+  )
+}
+
+function Deal({ g }) {
+  return (
+    <Link to={`/games/${g.game_id}`} className="gb-card" style={s.card}>
+      <Cover game={{ ...g, icon_url: g.banner_url || g.icon_url }} width="100%" style={{ aspectRatio: '460/215' }} />
+      <span style={s.cardTitle}>{g.title}</span>
+      <Price g={g} big />
+    </Link>
+  )
+}
+
+// games steam has for this search that we don't have yet
+function OnSteam({ q }) {
+  const navigate = useNavigate()
+  const [games, setGames]   = useState([])
+  const [adding, setAdding] = useState(null)
+  const [error, setError]   = useState('')
+
+  useEffect(() => {
+    let stale = false
+    setGames([]); setError('')
+    api(`/api/suggest?q=${encodeURIComponent(q)}`)
+      .then((d) => { if (!stale) setGames(d.games.filter((g) => !g.game_id)) }).catch(() => {})
+    return () => { stale = true }
+  }, [q])
+
+  const add = async (g) => {
+    setAdding(g.steam_appid); setError('')
+    try { navigate(`/games/${(await api('/api/games/import', { method: 'POST', body: { steam_appid: g.steam_appid } })).game_id}`) }
+    catch (e) { setError(e.message); setAdding(null) }
+  }
+
+  if (!games.length) return null
+  return (
+    <section style={{ ...ui.section, marginTop: '2.5rem' }}>
+      <h2 style={ui.h2}>Also on Steam</h2>
+      {games.map((g) => (
+        <div key={g.steam_appid} style={s.steamRow}>
+          {g.image && <img src={g.image} alt="" style={{ width: 104, height: 48, objectFit: 'cover', borderRadius: 2 }} />}
+          <span style={{ flex: 1, minWidth: 0, color: C.text }}>{g.title}</span>
+          <span className="gb-hide-phone" style={ui.muted}>{g.price != null && money(g.price)}</span>
+          <button style={ui.ghost} disabled={adding !== null} onClick={() => add(g)}>{adding === g.steam_appid ? 'Adding…' : 'Track this'}</button>
+        </div>
+      ))}
+      {error && <p style={ui.error}>{error}</p>}
+    </section>
+  )
+}
+
 const s = {
-  result: { display: 'flex', alignItems: 'center', gap: '1rem', borderTop: `1px solid ${C.border}`, padding: '0.55rem 0.4rem', textDecoration: 'none', fontSize: '1rem', fontVariantNumeric: 'tabular-nums' },
+  bar:       { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.1rem' },
+  count:     { color: C.muted, fontSize: '1.1rem', fontWeight: 400, marginLeft: '0.3rem' },
+  textBtn:   { background: 'none', border: 'none', color: C.green, fontSize: '0.95rem', cursor: 'pointer', padding: 0 },
+  check:     { display: 'flex', alignItems: 'center', gap: '0.55rem', color: C.text, cursor: 'pointer' },
+  option:    { display: 'flex', justifyContent: 'space-between', width: '100%', background: 'none', border: 'none', padding: '0.28rem 0', color: C.muted, fontSize: '0.95rem', textAlign: 'left', cursor: 'pointer' },
+  optionOn:  { color: C.green, fontWeight: 600 },
+  num:       { color: '#6c7571', fontWeight: 400, fontVariantNumeric: 'tabular-nums' },
+  card:      { display: 'flex', flexDirection: 'column', gap: '0.15rem', textDecoration: 'none', minWidth: 0 },
+  cardTitle: { color: C.text, fontWeight: 500, marginTop: '0.45rem', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  was:       { color: C.muted, fontSize: '0.9rem', textDecoration: 'line-through' },
+  off:       { color: C.green, fontSize: '0.95rem', fontWeight: 600 },
+  small:     { color: C.muted, fontSize: '0.88rem', minHeight: '1.3em' },
+  steamRow:  { display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.5rem 0' },
 }

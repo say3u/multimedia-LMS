@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { api } from '../api.js'
+import { money } from '../ui.js'
 
 const STATUSES = [
   { value: 'want_to_play', label: 'Want to Play' },
@@ -29,8 +31,7 @@ export default function AddGameModal({ onClose }) {
     setSelected(null)
     if (q.trim().length < 2) { setResults([]); return }
     try {
-      const res  = await fetch(`/api/games?q=${encodeURIComponent(q)}&limit=10`)
-      const data = await res.json()
+      const data = await api(`/api/suggest?q=${encodeURIComponent(q)}`)
       setResults(data.games || [])
     } catch {
       setResults([])
@@ -43,16 +44,19 @@ export default function AddGameModal({ onClose }) {
     setError('')
     try {
       const token = localStorage.getItem('token')
+      // picked one we don't have yet -> add it from steam first
+      const gameId = selected.game_id
+        ?? (await api('/api/games/import', { method: 'POST', body: { steam_appid: selected.steam_appid } })).game_id
       const res   = await fetch('/api/games/user-games', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body:    JSON.stringify({ game_id: selected.game_id, status }),
+        body:    JSON.stringify({ game_id: gameId, status }),
       })
       const data = await res.json()
       if (!res.ok) { setError(data.error || 'Something went wrong.'); setSaving(false); return }
       onClose()
-    } catch {
-      setError('Network error. Please try again.')
+    } catch (err) {
+      setError(err.message || 'Network error. Please try again.')
       setSaving(false)
     }
   }
@@ -80,14 +84,14 @@ export default function AddGameModal({ onClose }) {
             <ul style={s.results}>
               {results.map((g) => (
                 <li
-                  key={g.game_id}
+                  key={g.game_id ?? `steam-${g.steam_appid}`}
                   style={s.resultItem}
                   onClick={() => { setSelected(g); setResults([]) }}
                 >
-                  {g.icon_url && <img src={g.icon_url} alt="" style={s.thumb} />}
+                  {g.image && <img src={g.image} alt="" style={s.thumb} />}
                   <div>
                     <div style={s.gameTitle}>{g.title}</div>
-                    {g.release_year && <div style={s.gameMeta}>{g.release_year}</div>}
+                    <div style={s.gameMeta}>{[g.year, g.price != null && money(g.price), !g.game_id && 'from Steam'].filter(Boolean).join(' · ')}</div>
                   </div>
                 </li>
               ))}
@@ -96,10 +100,10 @@ export default function AddGameModal({ onClose }) {
 
           {selected && (
             <div style={s.selectedGame}>
-              {selected.icon_url && <img src={selected.icon_url} alt="" style={s.thumb} />}
+              {selected.image && <img src={selected.image} alt="" style={s.thumb} />}
               <div>
                 <div style={s.gameTitle}>{selected.title}</div>
-                {selected.release_year && <div style={s.gameMeta}>{selected.release_year}</div>}
+                {selected.year && <div style={s.gameMeta}>{selected.year}</div>}
               </div>
               <button style={s.clearBtn} onClick={() => { setSelected(null); setQuery('') }}>✕</button>
             </div>
@@ -139,17 +143,17 @@ export default function AddGameModal({ onClose }) {
 
 const s = {
   overlay:      { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
-  modal:        { background: '#141414', border: '1px solid #2a2a2a', borderRadius: 3, width: '100%', maxWidth: 460, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+  modal:        { background: '#141414', border: '1px solid #2a2a2a', borderRadius: 3, width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   header:       { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 1.5rem', borderBottom: '1px solid #2a2a2a' },
   title:        { color: '#e2e8f0', fontWeight: 700, fontSize: '1rem', fontFamily: 'Barlow, system-ui, sans-serif' },
   close:        { background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '1rem', lineHeight: 1 },
   body:         { padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' },
   label:        { color: '#94a3b8', fontSize: '0.8rem', fontFamily: 'Barlow, system-ui, sans-serif', fontWeight: 600,  },
   input:        { background: '#1e1e1e', border: '1px solid #2a2a2a', borderRadius: 3, padding: '0.6rem 0.85rem', color: '#e2e8f0', fontSize: '0.9rem', fontFamily: 'Barlow, system-ui, sans-serif', outline: 'none' },
-  results:      { listStyle: 'none', margin: 0, padding: 0, background: '#1e1e1e', border: '1px solid #2a2a2a', borderRadius: 3, overflow: 'hidden', maxHeight: 220, overflowY: 'auto' },
+  results:      { listStyle: 'none', margin: 0, padding: 0, background: '#1e1e1e', border: '1px solid #2a2a2a', borderRadius: 3, overflow: 'hidden', maxHeight: 300, overflowY: 'auto' },
   resultItem:   { display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.6rem 0.85rem', cursor: 'pointer', borderBottom: '1px solid #2a2a2a' },
   selectedGame: { display: 'flex', alignItems: 'center', gap: '0.75rem', background: '#1e1e1e', border: '1px solid #2fd06a33', borderRadius: 3, padding: '0.6rem 0.85rem' },
-  thumb:        { width: 36, height: 48, objectFit: 'cover', borderRadius: 3, flexShrink: 0 },
+  thumb:        { width: 92, height: 43, objectFit: 'cover', borderRadius: 3, flexShrink: 0 },
   gameTitle:    { color: '#e2e8f0', fontSize: '0.875rem', fontFamily: 'Barlow, system-ui, sans-serif', fontWeight: 600 },
   gameMeta:     { color: '#94a3b8', fontSize: '0.75rem', fontFamily: 'Barlow, system-ui, sans-serif' },
   clearBtn:     { marginLeft: 'auto', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '0.85rem' },
