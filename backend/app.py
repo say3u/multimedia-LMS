@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
@@ -52,6 +53,7 @@ def create_app():
         },
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-flask-secret-change-me'),
+        JWT_ACCESS_TOKEN_EXPIRES=timedelta(days=7),  # the default is 15 minutes
         JWT_SECRET_KEY=os.environ.get('JWT_SECRET_KEY', 'dev-jwt-secret-change-me'),
     )
 
