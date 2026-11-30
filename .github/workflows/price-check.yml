@@ -1,0 +1,27 @@
+# re-checks every price every 6 hours (check_prices.py)
+# needs a repo secret called DATABASE_URL: Settings > Secrets and variables > Actions
+name: price check
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # UTC
+  workflow_dispatch: # adds a "Run workflow" button
+
+permissions:
+  contents: read
+
+concurrency: price-check # never two at once
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests mysql-connector-python python-dotenv
+      - run: python check_prices.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
