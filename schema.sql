@@ -336,7 +336,9 @@ CREATE TABLE IF NOT EXISTS price_history (
     listing_id      INT NOT NULL,
     price           DECIMAL(8,2) NOT NULL,
     recorded_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (listing_id) REFERENCES listings(listing_id) ON DELETE CASCADE
+    FOREIGN KEY (listing_id) REFERENCES listings(listing_id) ON DELETE CASCADE,
+    -- one listing's prices in time order (the chart). see benchmarks/
+    KEY idx_listing_time (listing_id, recorded_at)
 ) ENGINE=InnoDB;
 
 -- NOTIFICATION HISTORY
