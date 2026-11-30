@@ -108,8 +108,8 @@ export default function GameSearch({ placeholder = 'Search games' }) {
                   <span style={s.title}>{g.title}</span>
                   <span style={s.meta}>{adding === g.steam_appid && !g.game_id ? 'Adding…' : g.year || (g.game_id ? '' : 'On Steam')}</span>
                 </span>
-                {g.discount_percent > 0 && <span style={s.off}>−{g.discount_percent}%</span>}
-                <span style={s.price}>{g.price === 0 ? 'Free' : g.price != null ? money(g.price) : ''}</span>
+                {g.discount_percent > 0 && <span className="gb-off" style={{ fontSize: '0.85rem' }}>−{g.discount_percent}%</span>}
+                <span className="gb-price-now" style={s.price}>{g.price === 0 ? 'Free' : g.price != null ? money(g.price) : ''}</span>
               </div>
             ))}
           </div>
@@ -134,8 +134,7 @@ const s = {
   text:   { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' },
   title:  { color: C.text, fontSize: '0.95rem', fontWeight: 500, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   meta:   { color: C.muted, fontSize: '0.83rem' },
-  off:    { color: C.green, fontSize: '0.9rem', fontWeight: 600 },
-  price:  { color: C.text, fontSize: '0.95rem', fontVariantNumeric: 'tabular-nums', minWidth: 52, textAlign: 'right' },
+  price:  { color: C.text, fontSize: '0.98rem', minWidth: 58, textAlign: 'right' },
   none:   { padding: '0.8rem', color: C.muted, fontSize: '0.95rem' },
   all:    { width: '100%', background: 'none', border: 'none', borderTop: `1px solid ${C.border}`, padding: '0.65rem 0.8rem', color: C.green, fontSize: '0.92rem', textAlign: 'left', cursor: 'pointer' },
 }

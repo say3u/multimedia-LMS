@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
 import Cover from '../components/Cover.jsx'
+import KeyArt from '../components/KeyArt.jsx'
 import GameSearch from '../components/GameSearch.jsx'
 import { api } from '../api.js'
 import { C, ui, money, STORE_TYPE_LABEL } from '../ui.js'
@@ -48,7 +49,7 @@ export default function Browse() {
   }, [params])
 
   useEffect(() => {
-    if (plain) api('/api/browse?on_sale=1&sort=discount').then((d) => setDeals(d.games.slice(0, 4))).catch(() => {})
+    if (plain) api('/api/browse?on_sale=1&sort=discount').then((d) => setDeals(d.games.slice(0, 5))).catch(() => {})
   }, [plain])
 
   const picked = FILTERS.filter(get)
@@ -57,16 +58,17 @@ export default function Browse() {
   return (
     <div style={ui.page}>
       <Nav />
+      {plain && deals[0] && <Feature g={deals[0]} />}
       <div style={{ ...ui.body, maxWidth: 1320 }}>
         <div className="gb-phone-search"><GameSearch /></div>
 
-        {plain && deals.length > 0 && (
+        {plain && deals.length > 1 && (
           <section style={{ margin: '1.25rem 0 2.5rem' }}>
             <div style={s.bar}>
-              <h2 style={{ ...ui.h1, fontSize: '1.6rem' }}>Biggest discounts</h2>
+              <h2 style={{ ...ui.h1, fontSize: '1.6rem' }}>More deals</h2>
               <button style={s.textBtn} onClick={() => set({ on_sale: '1', sort: 'discount' })}>See all deals</button>
             </div>
-            <div className="gb-deals">{deals.map((g) => <Deal key={g.game_id} g={g} />)}</div>
+            <div className="gb-deals">{deals.slice(1).map((g) => <Deal key={g.game_id} g={g} />)}</div>
           </section>
         )}
 
@@ -159,9 +161,9 @@ function Price({ g, big }) {
   const off = g.discount_percent > 0
   return (
     <span style={{ display: 'flex', alignItems: 'baseline', gap: '0.45rem', flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums' }}>
-      <span style={{ fontSize: big ? '1.35rem' : '1.1rem', fontWeight: 700, color: off ? C.green : C.text }}>{g.best_price === 0 ? 'Free' : money(g.best_price)}</span>
+      <span className="gb-price-now" style={{ fontSize: big ? '1.35rem' : '1.1rem', color: C.text }}>{g.best_price === 0 ? 'Free' : money(g.best_price)}</span>
       {off && <span style={s.was}>{money(g.regular_price)}</span>}
-      {off && <span style={s.off}>−{g.discount_percent}%</span>}
+      {off && <span className="gb-off" style={{ fontSize: '0.9rem' }}>−{g.discount_percent}%</span>}
     </span>
   )
 }
@@ -174,6 +176,20 @@ function Card({ g }) {
       <Price g={g} />
       <span style={s.small}>{g.my_status === 'want_to_play' ? 'On your watchlist' : g.my_status ? 'In your library' : g.store ? `on ${g.store}` : g.base_game_id ? 'Mod' : ''}</span>
     </Link>
+  )
+}
+
+function Feature({ g }) {
+  return (
+    <section className="gb-hero" aria-label="Biggest discount right now">
+      <KeyArt game={g} />
+      <div className="gb-hero-in gb-feature">
+        <p style={{ color: '#c9d0cc', margin: 0 }}>Biggest discount right now</p>
+        <h2>{g.title}</h2>
+        <div style={{ margin: '0.25rem 0 0.75rem', fontSize: '1.15rem' }}><Price g={g} big /></div>
+        <Link className="gb-btn" to={`/games/${g.game_id}`}>View deal</Link>
+      </div>
+    </section>
   )
 }
 
@@ -236,7 +252,6 @@ const s = {
   card:      { display: 'flex', flexDirection: 'column', gap: '0.15rem', textDecoration: 'none', minWidth: 0 },
   cardTitle: { color: C.text, fontWeight: 500, marginTop: '0.45rem', lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   was:       { color: C.muted, fontSize: '0.9rem', textDecoration: 'line-through' },
-  off:       { color: C.green, fontSize: '0.95rem', fontWeight: 600 },
   small:     { color: C.muted, fontSize: '0.88rem', minHeight: '1.3em' },
   steamRow:  { display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.5rem 0' },
 }

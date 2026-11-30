@@ -119,7 +119,7 @@ function CustomDropdown({ label, options, value, onChange, multi = false }) {
 
 /* ── DashboardControls ──────────────────────────────────────────── */
 export default function DashboardControls({
-  search, onSearch,
+  search, onSearch, placeholder,
   sort, onSort,
   platformOptions, selectedPlatforms, onPlatform,
   filterSale, onFilterSale,
@@ -167,7 +167,7 @@ export default function DashboardControls({
         <input
           ref={inputRef}
           style={c.searchInput}
-          placeholder="Search your watchlist"
+          placeholder={placeholder}
           value={inputVal}
           onChange={e => handleChange(e.target.value)}
           onFocus={() => setFocused(true)}

@@ -34,7 +34,7 @@ const h = {
     zIndex: 1,
     margin: '0 0 1.25rem',
     lineHeight: 1.0,
-    letterSpacing: '-0.04em',
+    letterSpacing: '-0.02em',
   },
 
   meetLine: {
@@ -85,7 +85,8 @@ const h = {
     fontWeight: 700,
     fontSize: '0.95rem',
     padding: '0.8rem 1.75rem',
-    borderRadius: 3,
+    clipPath: 'var(--cut)',
+    fontFamily: 'var(--display)',
     textDecoration: 'none',
     letterSpacing: '-0.01em',
   },

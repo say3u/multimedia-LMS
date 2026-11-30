@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
 import Cover from '../components/Cover.jsx'
+import KeyArt from '../components/KeyArt.jsx'
 import { api, currentUser } from '../api.js'
 import { C, ui, money, timeAgo, STORE_TYPE_LABEL } from '../ui.js'
 
@@ -31,8 +32,10 @@ export default function GamePage() {
   const isMine = me && game.submitted_by === me.username
 
   return (
-    <Shell>
-      <div className="gb-game-head">
+    <Shell hero={
+      <section className="gb-hero">
+        <KeyArt game={game} />
+      <div className="gb-hero-in gb-game-head" style={{ maxWidth: 1120 }}>
         <Cover game={game} width={150} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 style={ui.h1}>{game.title}</h1>
@@ -51,7 +54,8 @@ export default function GamePage() {
         </div>
         {isMine && <Link to={`/games/${game.game_id}/edit`} style={{ ...ui.ghost, textDecoration: 'none' }}>Edit game</Link>}
       </div>
-
+      </section>
+    }>
       <div style={s.columns}>
         <div style={s.mainCol}>
           <BestPrice game={game} />
@@ -97,11 +101,12 @@ export default function GamePage() {
   )
 }
 
-function Shell({ children }) {
+function Shell({ children, hero }) {
   return (
     <div style={ui.page}>
       <Nav />
-      <div style={ui.body}>{children}</div>
+      {hero}
+      <div style={{ ...ui.body, paddingTop: '1.25rem' }}>{children}</div>
     </div>
   )
 }
@@ -117,9 +122,9 @@ function BestPrice({ game }) {
       <div>
         <div style={ui.label}>Best price now</div>
         <div style={{ ...ui.row, gap: '0.5rem', marginTop: '0.3rem' }}>
-          <span style={{ ...s.bigPrice, color: onSale ? C.green : C.text }}>{money(b.price, b.currency)}</span>
+          <span className="gb-price-now" style={{ ...s.bigPrice, color: '#fff' }}>{money(b.price, b.currency)}</span>
           {onSale && <span style={s.was}>{money(b.regular_price, b.currency)}</span>}
-          {onSale && <span style={s.badge}>−{b.discount_percent}%</span>}
+          {onSale && <span className="gb-off">−{b.discount_percent}%</span>}
         </div>
         <p style={{ ...ui.muted, marginTop: '0.3rem' }}>
           on {b.store}{b.store_type && b.store_type !== 'pc' ? ` (${STORE_TYPE_LABEL[b.store_type]})` : ''}
@@ -410,7 +415,6 @@ const s = {
   sideCol:  { flex: '1 1 280px', maxWidth: 420, minWidth: 0 },
   bigPrice: { fontSize: '2.4rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', lineHeight: 1 },
   was:      { fontSize: '0.9rem', color: '#98a19d', textDecoration: 'line-through' },
-  badge:    { fontSize: '1rem', fontWeight: 600, color: C.green },
   storeRow: { display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 0', borderTop: `1px solid ${C.border}`, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' },
   check:    { display: 'flex', alignItems: 'center', gap: '0.5rem', color: C.text, fontSize: '0.9rem', cursor: 'pointer' },
   hr:       { border: 'none', borderTop: `1px solid ${C.border}`, margin: '1rem 0' },

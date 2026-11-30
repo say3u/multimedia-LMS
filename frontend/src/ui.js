@@ -14,7 +14,7 @@ export const C = {
 }
 
 const font = 'Barlow, system-ui, sans-serif'
-const head = "'Barlow Semi Condensed', Barlow, system-ui, sans-serif"
+const head = 'var(--display)'
 
 export const ui = {
   page:      { minHeight: '100vh', background: C.bg, fontFamily: font },
@@ -27,8 +27,8 @@ export const ui = {
   section:   { borderTop: `1px solid ${C.border}`, padding: '1.1rem 0 1.4rem' },
   label:     { color: C.muted, fontSize: '0.9rem', fontWeight: 500 },
   input:     { background: C.field, border: `1px solid ${C.border}`, borderRadius: 3, padding: '0.5rem 0.75rem', color: C.text, fontSize: '0.95rem', fontFamily: font, boxSizing: 'border-box', colorScheme: 'dark' },
-  button:    { background: C.green, border: '1px solid transparent', borderRadius: 3, padding: '0.5rem 1rem', color: '#06170c', fontSize: '0.95rem', fontFamily: font, fontWeight: 600, cursor: 'pointer' },
-  ghost:     { background: 'none', border: `1px solid ${C.border}`, borderRadius: 3, padding: '0.5rem 1rem', color: C.text, fontSize: '0.95rem', fontFamily: font, cursor: 'pointer' },
+  button:    { background: C.green, border: 'none', padding: '0.6rem 1.2rem', color: '#06170c', fontSize: '0.98rem', fontFamily: head, fontWeight: 700, cursor: 'pointer', clipPath: 'var(--cut)' },
+  ghost:     { background: '#1d2220', border: `1px solid ${C.border}`, borderRadius: 2, padding: '0.5rem 1rem', color: C.text, fontSize: '0.95rem', fontFamily: font, cursor: 'pointer' },
   // plain text tabs, the picked one gets an underline
   pill:      { background: 'none', border: 'none', borderBottom: '2px solid transparent', padding: '0.25rem 0.1rem', marginRight: '0.8rem', color: C.muted, fontSize: '0.95rem', fontFamily: font, cursor: 'pointer' },
   pillOn:    { borderBottom: `2px solid ${C.green}`, color: C.text, fontWeight: 600 },

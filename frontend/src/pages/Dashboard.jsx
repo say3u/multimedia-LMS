@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
 import Cover from '../components/Cover.jsx'
+import KeyArt from '../components/KeyArt.jsx'
+import GameSearch from '../components/GameSearch.jsx'
 import AddGameModal from '../components/AddGameModal.jsx'
 import DashboardControls from '../components/DashboardControls.jsx'
 
@@ -78,10 +80,15 @@ export default function Dashboard() {
 
   if (!user) return null
 
+  // the best deal on your list gets the big spot at the top
+  const top = tab === 'Watchlist'
+    ? [...games].filter(g => g.price_info?.discount_percent > 0)
+        .sort((a, b) => b.price_info.discount_percent - a.price_info.discount_percent)[0]
+    : null
+
   const addLabel = tab === 'Watchlist' ? 'Add to Watchlist' : 'Add to Library'
 
   const onSaleCount = games.filter(g => g.price_info?.discount_percent > 0).length
-  const possessive  = user.username?.endsWith('s') ? `${user.username}'` : `${user.username}'s`
   const emptyText   = tab === 'Watchlist' ? 'Add games to get price alerts.' : 'Add games to keep track of what you own.'
 
   const platformOptions = useMemo(() =>
@@ -120,18 +127,21 @@ export default function Dashboard() {
   return (
     <div style={s.page}>
       <Nav />
+      {!loading && top && <TopDeal ug={top} />}
       <div style={s.body}>
+        <div className="gb-phone-search"><GameSearch /></div>
         {!loading && (
           <div style={s.content}>
             <div style={s.pageHeader}>
-              <h1 style={s.headerTitle}>
-                <span style={s.headerName}>{possessive}</span>
-                {tab === 'Watchlist' ? ' Watchlist' : ' Library'}
-              </h1>
-              <p style={s.headerSub}>{subtext}</p>
+              <div>
+                <h1 style={s.headerTitle}>{tab === 'Watchlist' ? 'Your watchlist' : 'Your library'}</h1>
+                {games.length > 0 && <p style={s.headerSub}>{subtext}</p>}
+              </div>
+              {games.length > 0 && <button className="gb-btn" onClick={() => setShowAddGame(true)}>{addLabel}</button>}
             </div>
             <div style={s.controlsWrap}>
-              <DashboardControls
+              {games.length > 0 && <DashboardControls
+                placeholder={tab === 'Watchlist' ? 'Filter your watchlist' : 'Filter your library'}
                 search={search}            onSearch={v => updateParams({ q: v })}
                 sort={sort}                onSort={v => updateParams({ sort: v })}
                 platformOptions={platformOptions}
@@ -140,8 +150,20 @@ export default function Dashboard() {
                 filterSale={filterSale}    onFilterSale={() => updateParams({ sale: !filterSale })}
                 hasActiveFilters={hasActiveFilters}
                 onClear={clearFilters}
-              />
+              />}
             </div>
+
+            {games.length === 0 && (
+              <div style={s.empty}>
+                <img src="/mascot.png" alt="" style={{ width: 150 }} />
+                <h2 style={{ fontSize: '1.4rem' }}>{tab === 'Watchlist' ? 'Nothing on your watchlist yet' : 'Your library is empty'}</h2>
+                <p style={{ color: '#98a19d', maxWidth: 380 }}>{tab === 'Watchlist' ? "Add a game and we'll tell you when its price drops." : "Add the games you own to track what you've played and what you saved."}</p>
+                <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
+                  <button className="gb-btn" onClick={() => setShowAddGame(true)}>{addLabel}</button>
+                  <Link className="gb-btn dark" to="/browse">Browse games</Link>
+                </div>
+              </div>
+            )}
 
             <div style={s.grid}>
               {displayGames.map((ug) => (
@@ -152,12 +174,6 @@ export default function Dashboard() {
                   <p style={s.emptyStateText}>No games match your filters</p>
                   <button style={s.emptyStateClear} onClick={clearFilters}>Clear filters</button>
                 </div>
-              )}
-              {!hasActiveFilters && (
-                <button style={s.emptyCard} onClick={() => setShowAddGame(true)}>
-                  <span style={s.emptyPlus}>+</span>
-                  <span style={s.emptyLabel}>{addLabel}</span>
-                </button>
               )}
             </div>
           </div>
@@ -223,21 +239,37 @@ function fixCase(str) {
   return str === str.toUpperCase() ? toTitleCase(str) : str
 }
 
+function TopDeal({ ug }) {
+  const { game, price_info: p } = ug
+  return (
+    <section className="gb-hero" aria-label="Best deal on your watchlist">
+      <KeyArt game={game} />
+      <div className="gb-hero-in gb-feature">
+        <p style={{ color: '#c9d0cc', margin: 0 }}>Best deal on your watchlist</p>
+        <h2>{game.title}</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0.25rem 0 0.75rem', fontSize: '1.15rem' }}>
+          <span className="gb-off">−{p.discount_percent}%</span>
+          <span style={{ color: '#a3aca8', textDecoration: 'line-through' }}>${p.regular_price.toFixed(2)}</span>
+          <span className="gb-price-now" style={{ fontSize: '1.7rem', color: '#fff' }}>{p.price === 0 ? 'Free' : `$${p.price.toFixed(2)}`}</span>
+          <span style={{ color: '#a3aca8', fontSize: '1rem' }}>on {shortStore(p.platform)}</span>
+        </div>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          {p.listing_url && <a className="gb-btn" href={p.listing_url} target="_blank" rel="noreferrer">Get it on {shortStore(p.platform)}</a>}
+          <Link className={p.listing_url ? 'gb-btn dark' : 'gb-btn'} to={`/games/${game.game_id}`}>View game</Link>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function GameCard({ ug }) {
-  const navigate = useNavigate()
   const { game, status, price_info: p } = ug
   const { title, edition } = splitTitle(game.title)
-  const [hovered, setHovered] = useState(false)
   const onSale = p?.discount_percent > 0
   const sym    = p?.currency === 'USD' ? '$' : (p?.currency ?? '')
 
   return (
-    <div
-      style={{ ...s.card, ...(hovered ? s.cardHover : {}) }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onClick={() => navigate(`/games/${game.game_id}`)}
-    >
+    <Link to={`/games/${game.game_id}`} className="gb-tile" style={s.card}>
       <div style={s.coverWrap}>
         <Cover game={game} width="100%" />
 
@@ -254,12 +286,12 @@ function GameCard({ ug }) {
             <div style={s.priceTop}>
               {onSale ? (
                 <>
-                  <span style={s.priceMain}>{sym}{p.price.toFixed(2)}</span>
+                  <span className="gb-price-now" style={s.priceMain}>{sym}{p.price.toFixed(2)}</span>
                   <span style={s.priceOriginal}>{sym}{p.regular_price.toFixed(2)}</span>
-                  <span style={s.discountBadge}>−{p.discount_percent}%</span>
+                  <span className="gb-off" style={{ fontSize: '0.9rem' }}>−{p.discount_percent}%</span>
                 </>
               ) : (
-                <span style={s.priceMuted}>{sym}{p.price.toFixed(2)}</span>
+                <span className="gb-price-now" style={s.priceMuted}>{sym}{p.price.toFixed(2)}</span>
               )}
             </div>
             <div style={s.priceMeta}>
@@ -275,7 +307,7 @@ function GameCard({ ug }) {
           <span style={s.badge}>{STATUS_LABEL[status] || status}</span>
         )}
       </div>
-    </div>
+    </Link>
   )
 }
 
@@ -284,17 +316,15 @@ const s = {
   page:            { minHeight: '100vh', background: '#0d0f0e', fontFamily: 'Barlow, system-ui, sans-serif', position: 'relative' },
   body:            { padding: '0.5rem clamp(1rem, 4vw, 2.5rem) 4rem', maxWidth: 1320, margin: '0 auto', position: 'relative', zIndex: 1 },
   content:         { display: 'flex', flexDirection: 'column', gap: '1.5rem' },
-  controlsWrap:    { marginBottom: '1.5rem' },
-  pageHeader:      { display: 'flex', flexDirection: 'column', gap: '0.3rem', marginBottom: '2rem' },
+  controlsWrap:    { marginBottom: '0.5rem' },
+  pageHeader:      { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginTop: '1.5rem' },
   emptyState:      { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', padding: '4rem 2rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow, system-ui, sans-serif' },
   emptyStateText:  { fontSize: '0.95rem', margin: 0 },
   emptyStateClear: { background: 'none', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 3, padding: '0.4rem 1rem', color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem', fontFamily: 'Barlow, system-ui, sans-serif', cursor: 'pointer' },
-  headerTitle:     { fontSize: 'clamp(1.9rem, 4vw, 2.5rem)', fontWeight: 700, color: '#fff', margin: '1rem 0 0', lineHeight: 1.1 },
-  headerName:      { color: 'inherit' },
-  headerSub:       { fontSize: 14, color: 'rgba(255,255,255,0.55)', margin: 0, fontFamily: 'Barlow, system-ui, sans-serif' },
-  grid:            { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(150px, 42%), 1fr))', gap: '1.5rem 1.25rem' },
-  card:            { background: 'none', borderRadius: 3, overflow: 'hidden', display: 'flex', flexDirection: 'column', border: '1px solid transparent', transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease', cursor: 'pointer' },
-  cardHover:       { outline: '2px solid #2fd06a', outlineOffset: 3 },
+  headerTitle:     { fontSize: 'clamp(1.9rem, 4vw, 2.5rem)', fontWeight: 700, color: '#fff', margin: 0, lineHeight: 1.1 },
+  headerSub:       { fontSize: 16, color: '#98a19d', margin: 0, fontFamily: 'Barlow, system-ui, sans-serif' },
+  grid:            { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(150px, 42%), 1fr))', gap: '1.9rem 1.4rem' },
+  card:            { display: 'flex', flexDirection: 'column', textDecoration: 'none', minWidth: 0 },
   coverWrap:       { position: 'relative' },
   cover:           { width: '100%', aspectRatio: '2/3', objectFit: 'cover', display: 'block' },
   coverPlaceholder:{ width: '100%', aspectRatio: '2/3', background: '#1e1e1e' },
@@ -306,12 +336,9 @@ const s = {
   priceMain:       { fontSize: '1.15rem', fontWeight: 800, color: '#2fd06a', fontVariantNumeric: 'tabular-nums', lineHeight: 1 },
   priceMuted:      { fontSize: '1.15rem', fontWeight: 800, color: '#e2e8f0', fontVariantNumeric: 'tabular-nums', lineHeight: 1 },
   priceOriginal:   { fontSize: '0.85rem', fontWeight: 500, color: '#98a19d', textDecoration: 'line-through', fontVariantNumeric: 'tabular-nums' },
-  discountBadge:   { fontSize: '0.85rem', fontWeight: 800, color: '#052e16', background: '#2fd06a', borderRadius: 3, padding: '1px 5px' },
   priceMeta:       { display: 'flex', alignItems: 'center', gap: '0.5rem' },
   historicalLow:   { fontSize: '0.85rem', color: '#98a19d', fontVariantNumeric: 'tabular-nums' },
   priceStore:      { fontSize: '0.85rem', color: '#98a19d' },
   badge:           { alignSelf: 'flex-start', color: '#98a19d', fontSize: '0.85rem', marginTop: '0.1rem' },
-  emptyCard:       { background: 'none', border: '2px dashed #2a2a2a', borderRadius: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', cursor: 'pointer', aspectRatio: '2/3', width: '100%' },
-  emptyPlus:       { color: '#98a19d', fontSize: '1.75rem', lineHeight: 1 },
-  emptyLabel:      { color: '#98a19d', fontSize: '0.85rem', fontFamily: 'Barlow, system-ui, sans-serif', fontWeight: 600, textAlign: 'center', padding: '0 0.5rem' },
+  empty:           { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.5rem', padding: '3rem 1rem 4rem' },
 }

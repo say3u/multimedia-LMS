@@ -107,7 +107,7 @@ const s = {
   logo:     { height: '1.75rem', width: 'auto', filter: 'drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white)' },
   brandName:{ color: '#fff', fontWeight: 700, fontSize: '1rem' },
 
-  heading:  { margin: 0, color: '#f0f4f8', fontSize: '2.1rem', fontWeight: 700, lineHeight: 1.2 },
+  heading:  { margin: 0, color: '#f0f4f8', fontFamily: 'var(--display)', fontSize: '2.1rem', fontWeight: 700, lineHeight: 1.2 },
   sub:      { margin: 0, color: '#98a19d', fontSize: '0.875rem' },
 
   error:    { color: '#f87171', fontSize: '0.85rem', margin: 0, background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: 3, padding: '0.6rem 0.8rem' },
@@ -118,7 +118,7 @@ const s = {
   hint:     { color: 'rgba(255,255,255,0.25)', fontSize: '0.75rem', fontWeight: 400, marginLeft: '0.4rem' },
   input:    { padding: '0.75rem 1rem', borderRadius: 3, border: '1px solid #2b302e', background: 'rgba(255,255,255,0.04)', color: '#e2e8f0', fontSize: '0.95rem', outline: 'none', transition: 'border-color 0.15s' },
 
-  btn:      { padding: '0.85rem', borderRadius: 3, border: 'none', background: '#2fd06a', color: '#03200e', fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer', letterSpacing: '-0.01em', transition: 'opacity 0.15s' },
+  btn:      { padding: '0.85rem', clipPath: 'var(--cut)', fontFamily: 'var(--display)', border: 'none', background: '#2fd06a', color: '#03200e', fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer', letterSpacing: '-0.01em', transition: 'opacity 0.15s' },
 
   foot:     { color: '#98a19d', textAlign: 'center', fontSize: '0.85rem', margin: 0 },
   link:     { color: '#2fd06a', textDecoration: 'none', fontWeight: 500 },

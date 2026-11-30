@@ -1,37 +1,89 @@
-/* site-wide basics: font, focus outline, a few hover states */
+/* site-wide look. headings/buttons/prices use chakra petch (the angular
+   game-menu font), everything you read uses barlow. the cut corner is our
+   one signature shape: buttons, active tab, discount tags */
+:root {
+  --green: #2fd06a;
+  --display: 'Chakra Petch', 'Barlow', system-ui, sans-serif;
+  --cut: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
 body { background: #0d0f0e; color: #e8ebe9; font-family: Barlow, system-ui, sans-serif; font-size: 16px; line-height: 1.45; }
 button, input, select, textarea { font-family: inherit; }
-h1, h2, h3 { font-family: 'Barlow Semi Condensed', Barlow, system-ui, sans-serif; text-wrap: balance; }
-:focus-visible { outline: 2px solid #2fd06a; outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+a.gb-link:hover { text-decoration: underline; }
+
+.gb-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 42px; padding: 0 1.4rem; border: none; background: var(--green); color: #06170c; font-family: var(--display); font-weight: 700; font-size: 1rem; text-decoration: none; cursor: pointer; clip-path: var(--cut); }
+.gb-btn:hover { background: #5be38d; }
+.gb-btn.dark { background: #2a302d; color: #e8ebe9; }
+.gb-btn.dark:hover { background: #3a423e; }
+.gb-price-now { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gb-off { background: var(--green); color: #06170c; font-family: var(--display); font-weight: 700; padding: 1px 9px 1px 6px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%); }
+
+/* nav */
+.gb-nav { position: sticky; top: 0; z-index: 30; display: flex; align-items: stretch; gap: 1.25rem; height: 62px; padding: 0 clamp(1rem, 3vw, 2rem); background: #0a0c0b; border-bottom: 2px solid #1d2220; }
+.gb-logo { display: flex; align-items: center; }
+.gb-logo img { height: 36px; width: auto; display: block; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.gb-tabs { display: flex; align-items: stretch; }
+.gb-tab { display: flex; align-items: center; gap: 0.5rem; padding: 0 1.1rem; color: #a3aca8; text-decoration: none; font-family: var(--display); font-weight: 600; font-size: 1.02rem; white-space: nowrap; }
+.gb-tab:hover { color: #fff; background: #161a18; }
+.gb-tab.on { color: #fff; background: #1b201e; box-shadow: inset 0 -3px 0 var(--green); }
+.gb-tab.on svg { color: var(--green); }
+.gb-nav-right { display: flex; align-items: center; gap: 1rem; margin-left: auto; min-width: 0; }
+.gb-nav-right > .gb-tab { align-self: stretch; }
+.gb-nav-search { width: min(380px, 30vw); }
+.gb-me { width: 40px; height: 40px; border: none; background: #2a302d; color: #fff; font-family: var(--display); font-weight: 700; cursor: pointer; clip-path: var(--cut); }
+.gb-me:hover { background: var(--green); color: #06170c; }
+.gb-menu { position: absolute; right: 0; top: calc(100% + 10px); min-width: 180px; background: #181c1a; border: 1px solid #2b302e; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65); display: flex; flex-direction: column; padding: 0.4rem 0; }
+.gb-menu strong { padding: 0.4rem 1rem 0.5rem; color: #98a19d; font-weight: 500; font-size: 0.9rem; }
+.gb-menu a, .gb-menu button { padding: 0.55rem 1rem; color: #e8ebe9; background: none; border: none; text-align: left; text-decoration: none; font-size: 1rem; cursor: pointer; }
+.gb-menu a:hover, .gb-menu button:hover { background: #262b29; }
+.gb-tabbar, .gb-phone-search { display: none; }
+
+/* key art behind a header */
+.gb-hero { position: relative; isolation: isolate; overflow: hidden; background: #121514; }
+.gb-hero-in { position: relative; max-width: 1320px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem); }
+.gb-art { position: absolute; inset: 0; z-index: -1; }
+.gb-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
+.gb-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13, 15, 14, 0.97) 0%, rgba(13, 15, 14, 0.93) 30%, rgba(13, 15, 14, 0.45) 60%, rgba(13, 15, 14, 0.1) 85%), linear-gradient(0deg, #0d0f0e 0%, rgba(13, 15, 14, 0) 45%); }
+.gb-feature { min-height: 330px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 0.5rem; padding-top: 3rem; padding-bottom: 2.25rem; }
+.gb-feature h2 { font-size: clamp(1.9rem, 4.5vw, 3.1rem); line-height: 1.05; color: #fff; max-width: 15em; }
+.gb-game-head { display: flex; gap: 2rem; align-items: flex-end; padding-top: 3.5rem; padding-bottom: 2rem; min-height: 340px; }
+.gb-game-head > :first-child { box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6); }
+
+/* game cards: picking one looks like picking a tile on a console */
+.gb-card img, .gb-tile img { transition: transform 0.12s ease-out, box-shadow 0.12s ease-out; }
+.gb-card:hover img, .gb-tile:hover img, .gb-card:focus-visible img, .gb-tile:focus-visible img { transform: scale(1.03); box-shadow: 0 0 0 3px #0d0f0e, 0 0 0 6px var(--green); }
+.gb-card:focus-visible, .gb-tile:focus-visible { outline: none; }
+.gb-option:hover { color: #e8ebe9 !important; }
 .gb-row:hover { background: #151817; }
-.gb-link:hover { text-decoration: underline; }
-.gb-nav-search { width: min(440px, 42vw); }
-.gb-phone-search { display: none; }
+@media (prefers-reduced-motion: reduce) { .gb-card img, .gb-tile img { transition: none; } .gb-card:hover img, .gb-tile:hover img { transform: none; } }
 
 /* browse */
-.gb-browse { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 2.5rem; margin-top: 1.25rem; }
+.gb-browse { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 2.5rem; margin-top: 2rem; }
 .gb-filter-toggle { display: none; }
-.gb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.75rem 1.25rem; }
-.gb-deals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
-.gb-card:hover img { filter: brightness(1.12); }
-.gb-card:hover span:nth-of-type(1) { text-decoration: underline; }
-.gb-option:hover { color: #e8ebe9 !important; }
+.gb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.9rem 1.4rem; }
+.gb-deals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; }
 
-/* game page header: cover next to the title */
-.gb-game-head { display: flex; gap: 1.75rem; align-items: flex-end; margin: 1.25rem 0 2rem; }
-
+@media (max-width: 1000px) { .gb-nav .gb-tab svg { display: none; } .gb-nav .gb-tab { padding: 0 0.8rem; } }
 @media (max-width: 800px) {
-  .gb-nav-search { display: none; }          /* browse has the search on phones */
-  .gb-phone-search { display: block; margin-top: 0.5rem; }
+  body { padding-bottom: 62px; }
+  .gb-nav { height: 54px; }
+  .gb-tabs, .gb-nav-search { display: none; }
+  .gb-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr); height: 62px; background: #0a0c0b; border-top: 2px solid #1d2220; }
+  .gb-tabbar .gb-tab { flex-direction: column; justify-content: center; gap: 2px; padding: 0; font-size: 0.8rem; }
+  .gb-tabbar .gb-tab.on { box-shadow: inset 0 3px 0 var(--green); }
+  .gb-phone-search { display: block; margin: 0.9rem 0; }
   .gb-browse { grid-template-columns: 1fr; gap: 1rem; }
   .gb-filter-toggle { display: block; width: 100%; }
   .gb-filters { display: none; padding-top: 1rem; }
   .gb-filters.open { display: block; }
   .gb-deals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gb-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .gb-feature { min-height: 270px; }
+  .gb-art::after { background: linear-gradient(0deg, #0d0f0e 5%, rgba(13, 15, 14, 0.85) 55%, rgba(13, 15, 14, 0.45) 100%); }
 }
 @media (max-width: 640px) {
   .gb-hide-phone { display: none !important; }
-  .gb-game-head { gap: 1rem; align-items: flex-start; }
+  .gb-game-head { gap: 1rem; min-height: 0; padding-top: 5rem; }
   .gb-game-head > :first-child { width: 96px !important; }
 }

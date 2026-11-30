@@ -14,7 +14,8 @@ export default function FinalCTA() {
           fontWeight: 700,
           fontSize: '1rem',
           padding: '0.9rem 2.25rem',
-          borderRadius: 3,
+          clipPath: 'var(--cut)',
+          fontFamily: 'var(--display)',
           textDecoration: 'none',
         }}
       >
