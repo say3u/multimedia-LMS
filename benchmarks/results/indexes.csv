@@ -1,0 +1,6 @@
+query,no_index_ms,index_ms,times_faster,no_index_rows,index_rows,results_no_index,results_index
+Find a game by exact title,1.769,0.163,10.8,9664,1,1,1
+Search inside titles (LIKE vs full-text),2.596,1.395,1.9,9664,1,20,20
+Best price for one game,5.593,0.204,27.4,29986,3,1,1
+Price history for one game,1883.743,0.722,2609.8,997900,37,92,92
+Friends feed,64.586,3.359,19.2,31,112,30,30

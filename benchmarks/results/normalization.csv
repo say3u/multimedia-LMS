@@ -1,0 +1,5 @@
+measure,normalized,flat
+storage (MB),75.7,128.2
+rows changed to rename a game,1,92
+rename a game (ms),5.19,6.58
+read a game's price history (ms),1.28,1.12

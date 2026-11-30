@@ -1,0 +1,5 @@
+method,test,threads,price_checks_per_run,runs,wrong_runs,worst_result,errors,checks_per_second
+Separate statements,same price: alerts sent (should be 1),8,200,10,10,8,0,481
+Separate statements,different prices: current price wrong (should be 0),8,200,10,9,1,0,148
+Our transaction,same price: alerts sent (should be 1),8,200,10,0,1,0,169
+Our transaction,different prices: current price wrong (should be 0),8,200,10,0,0,0,160
