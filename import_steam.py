@@ -66,7 +66,8 @@ def search_game(title):
     None if nothing came up"""
     resp = requests.get(
         STEAM_SEARCH_URL,
-        params={"term": title, "cc": "us", "l": "en"}
+        params={"term": title, "cc": "us", "l": "en"},
+        timeout=20
     )
     resp.raise_for_status()
     results = resp.json().get("items", [])
@@ -80,7 +81,8 @@ def get_app_details(appid):
     annoying so we unwrap that here"""
     resp = requests.get(
         STEAM_DETAILS_URL,
-        params={"appids": appid, "cc": "us", "l": "en"}
+        params={"appids": appid, "cc": "us", "l": "en"},
+        timeout=20
     )
     resp.raise_for_status()
     payload = resp.json()[str(appid)]
@@ -104,7 +106,7 @@ def map_app_to_game_row(appid, data):
 
     return {
         "title": data.get("name"),
-        "genre": ", ".join(genres) if genres else None,
+        "genre": ", ".join(genres[:5])[:100] or None,
         "developer": ", ".join(data.get("developers", [])) or None,
         "publisher": ", ".join(data.get("publishers", [])) or None,
         "release_year": release_year,
