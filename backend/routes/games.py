@@ -36,6 +36,9 @@ def closest_games(q, limit):
                 (Game.match_title.contains(' ' + q, autoescape=True), 1), else_=2)
     games = (Game.query.filter(Game.match_title.contains(q, autoescape=True))
              .order_by(rank, func.length(Game.match_title), Game.title).limit(limit).all())
+    if len(q) <= 3:  # too short for the middle of a word to mean anything
+        starts = [g for g in games if f' {g.match_title}'.find(f' {q}') >= 0]
+        games = starts or games
     if len(games) >= min(limit, 5) or len(q) < 3:
         return games
 
@@ -50,6 +53,11 @@ def closest_games(q, limit):
     return games + [extra[i] for i in ids]
 
 
+def is_initials(q, title):
+    """"gta" -> grand theft auto v"""
+    return len(q) >= 3 and ''.join(w[0] for w in title.split()).startswith(q)
+
+
 def similarity(q, title):
     """0-1, how close the typed words are to the title. every typed word is
     compared to its best matching word in the title (also cut to the same
@@ -57,6 +65,8 @@ def similarity(q, title):
     words = title.split()
     if not words:
         return 0
+    if is_initials(q, title):
+        return 1
     best = [max(max(SequenceMatcher(None, w, t).ratio(), SequenceMatcher(None, w, t[:len(w)]).ratio())
                 for t in words) for w in q.split()]
     return sum(best) / len(best)
