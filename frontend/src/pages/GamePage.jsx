@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import Nav from '../components/Nav.jsx'
 import Cover from '../components/Cover.jsx'
 import KeyArt from '../components/KeyArt.jsx'
+import PriceChart from '../components/PriceChart.jsx'
 import { api, currentUser } from '../api.js'
 import { C, ui, money, timeAgo, STORE_TYPE_LABEL } from '../ui.js'
 
@@ -160,48 +161,6 @@ function Stores({ stores }) {
         </div>
       ))}
     </section>
-  )
-}
-
-// tiny svg line chart, one line per store. no chart library needed
-const LINE_COLORS = ['#2fd06a', '#60a5fa', '#f59e0b', '#e879f9', '#f87171']
-function PriceChart({ history }) {
-  if (!history?.length) return <p style={ui.muted}>No price checks in this range yet.</p>
-  const W = 640, H = 180, pad = 32, left = 60  // left = room for the price labels
-  const times  = history.map((h) => new Date(h.date).getTime())
-  const prices = history.map((h) => h.price)
-  const t0 = Math.min(...times), t1 = Math.max(...times)
-  const lo = Math.min(...prices), hi = Math.max(...prices)
-  const x = (t) => left + (t1 === t0 ? (W - left - pad) / 2 : ((t - t0) / (t1 - t0)) * (W - left - pad))
-  const y = (p) => H - pad - (hi === lo ? (H - 2 * pad) / 2 : ((p - lo) / (hi - lo)) * (H - 2 * pad))
-  const stores = [...new Set(history.map((h) => h.store))]
-
-  return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }} role="img" aria-label="Price history chart">
-        <text x={4} y={y(hi) + 4} fill={C.muted} fontSize="11">{money(hi)}</text>
-        <text x={4} y={y(lo) + 4} fill={C.muted} fontSize="11">{money(lo)}</text>
-        <line x1={left} x2={W - pad} y1={H - pad} y2={H - pad} stroke={C.border} />
-        {stores.map((store, i) => {
-          const pts = history.filter((h) => h.store === store)
-          const color = LINE_COLORS[i % LINE_COLORS.length]
-          return (
-            <g key={store}>
-              <polyline fill="none" stroke={color} strokeWidth="2"
-                points={pts.map((h) => `${x(new Date(h.date).getTime())},${y(h.price)}`).join(' ')} />
-              {pts.map((h, j) => <circle key={j} cx={x(new Date(h.date).getTime())} cy={y(h.price)} r="3" fill={color} />)}
-            </g>
-          )
-        })}
-      </svg>
-      <div style={{ ...ui.row, gap: '1rem', marginTop: '0.4rem' }}>
-        {stores.map((store, i) => (
-          <span key={store} style={{ ...ui.muted, fontSize: '0.85rem' }}>
-            <span style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>●</span> {store}
-          </span>
-        ))}
-      </div>
-    </div>
   )
 }
 
