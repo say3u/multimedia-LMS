@@ -60,7 +60,13 @@ def gog(listings):
     for l in listings:
         r = requests.get(f"https://api.gog.com/products/{l['external_id']}/prices",
                          params={"countryCode": "US"}, timeout=TIMEOUT)
-        if r.status_code not in (200, 404):  # 404 = not sold anymore
+        # 404 = not sold anymore, 400 PRICES_NOT_FOUND = gog has the game
+        # but no price for it (bundled, not out yet...). skip those, but
+        # stop on anything else (rate limit, gog down)
+        if r.status_code == 400 and "PRICES_NOT_FOUND" in r.text:
+            time.sleep(1)
+            continue
+        if r.status_code not in (200, 404):
             r.raise_for_status()
         if r.ok:
             for p in r.json().get("_embedded", {}).get("prices", []):
