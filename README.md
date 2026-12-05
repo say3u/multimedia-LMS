@@ -37,7 +37,7 @@ weekly) so you only get pinged about what you actually care about.
 multimedia-LMS/
 ├── schema.sql            # THE database schema (tables, view, stored procedures)
 ├── init_db.py            # applies schema.sql to your db (no workbench needed)
-├── check_prices.py       # re-checks every price, run on a schedule (see below)
+├── check_prices.py       # checks due wishlist listings (see below)
 ├── migrate_db.py         # updates an EXISTING db (like railway's) to schema.sql, keeps data
 ├── db_config.py          # how the scripts connect (DATABASE_URL or the DB_ values in .env)
 ├── sample_queries.sql    # the queries the backend uses, grouped by feature
@@ -118,27 +118,31 @@ updates it in place -- it adds what's missing and never deletes data.
    run things against production.
 
 ### Scheduled price check
-`check_prices.py` refreshes known listings on supported stores and creates alerts.
-Listings without an available price are skipped. A store error shows as
-`partial` or `failed` in the run output and `import_log`, and the job exits
-with an error after checking the remaining stores.
+Create or edit categories from **Alerts → Manage categories**, then assign
+one in a game's watchlist settings. Categories can check hourly, daily,
+weekly, at a custom interval from 60 to 10,080 minutes, or be muted.
 
-Use one scheduler per database. GitHub Actions is configured to run the
+Each watchlist item has its own check schedule for each store listing.
+If multiple users are due for one listing, the checker fetches the price
+once. A successful lookup with no available price advances the schedule
+without changing the last known price. A failed lookup can be retried on
+the next run. Unwatched listings are refreshed by the store importers.
+
+Before deploying to an existing database, apply the database update above.
+It adds the per-item check table and updates the stored procedure. Existing
+watchlist items are due on their first run with the new scheduler.
+
+Use one scheduler per database. GitHub's
 [price check workflow](https://github.com/say3u/multimedia-LMS/actions/workflows/price-check.yml)
-every six hours. Set its `DATABASE_URL` repository secret to the external
-MySQL connection URL for the database it should update. The workflow also
-supports manual runs using **Run workflow**. Each run records prices and can
-generate alerts in the configured database.
+polls every 15 minutes and uses the repository's external MySQL
+`DATABASE_URL` secret. Hourly and weekly checks happen on the first
+successful run at or after their due time. GitHub can delay scheduled runs.
+The workflow supports **Run workflow** for manual checks.
 
-If you use Railway cron instead, remove the GitHub Actions schedule before
-enabling the Railway schedule for the same database:
-
-1. Create a separate service from this repo, named `price-check`.
-2. Add `MYSQL_URL` as a reference to the MySQL service.
-3. Set the start command to `python check_prices.py` and the cron to
-   `0 */6 * * *` (UTC).
-4. Leave the price checker service without a public domain. Results are in
-   its logs and in `import_log`.
+If using Railway cron instead, disable the GitHub schedule for the same
+database. Set the Railway service's start command to `python check_prices.py`,
+its `MYSQL_URL` to the MySQL service reference, and its cron to
+`7,22,37,52 * * * *` (UTC). Results are in the service logs and `import_log`.
 
 If something goes wrong with the database: `mysql -h <host> -P <port> -u root -p railway < railway_backup.sql`
 

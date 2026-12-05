@@ -64,12 +64,15 @@ def ensure_default_categories(user_id):
     """gives the user the default categories if they don't have any yet.
     INSERT IGNORE + the (user_id, name) unique key make this safe to call
     more than once"""
-    for name, minutes in DEFAULT_CATEGORIES:
-        execute(
-            "INSERT IGNORE INTO notification_categories (user_id, name, check_interval_minutes) "
-            "VALUES (%s, %s, %s)",
-            (user_id, name, minutes),
-        )
+    execute(
+        """
+        INSERT IGNORE INTO notification_categories (user_id, name, check_interval_minutes)
+        SELECT %s, defaults.name, defaults.minutes
+        FROM (SELECT %s AS name, %s AS minutes UNION ALL SELECT %s, %s UNION ALL SELECT %s, %s) defaults
+        WHERE NOT EXISTS (SELECT 1 FROM notification_categories WHERE user_id = %s)
+        """,
+        (user_id, *(value for category in DEFAULT_CATEGORIES for value in category), user_id),
+    )
 
 
 def default_category_id(user_id):
@@ -119,6 +122,88 @@ def get_categories():
         """,
         (user_id,),
     ))
+
+
+def category_fields():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, "Provide a category name and check interval"
+    name = data.get("name")
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 50:
+        return None, "Category name must be between 1 and 50 characters"
+    interval = data.get("check_interval_minutes")
+    if "check_interval_minutes" not in data or (
+        interval is not None and (type(interval) is not int or not 60 <= interval <= 10080)
+    ):
+        return None, "Check interval must be 60 to 10,080 minutes, or muted"
+    return (name.strip(), interval), None
+
+
+@watchlist_bp.post("/categories")
+@jwt_required()
+def create_category():
+    fields, error = category_fields()
+    if error:
+        return jsonify(error=error), 400
+    user_id = current_user_id()
+    ensure_default_categories(user_id)
+    name, interval = fields
+    try:
+        _, category_id = execute(
+            "INSERT INTO notification_categories (user_id, name, check_interval_minutes) "
+            "VALUES (%s, %s, %s)", (user_id, name, interval),
+        )
+    except IntegrityError as exc:
+        if exc.args[0] != 1062:
+            raise
+        return jsonify(error="A category with that name already exists"), 409
+    return jsonify(category_id=category_id, name=name, check_interval_minutes=interval), 201
+
+
+@watchlist_bp.put("/categories/<int:category_id>")
+@jwt_required()
+def update_category(category_id):
+    user_id = current_user_id()
+    if not category_belongs_to(category_id, user_id):
+        return jsonify(error="Category not found"), 404
+    fields, error = category_fields()
+    if error:
+        return jsonify(error=error), 400
+    name, interval = fields
+    try:
+        execute(
+            "UPDATE notification_categories SET name = %s, check_interval_minutes = %s "
+            "WHERE category_id = %s AND user_id = %s",
+            (name, interval, category_id, user_id),
+        )
+    except IntegrityError as exc:
+        if exc.args[0] != 1062:
+            raise
+        return jsonify(error="A category with that name already exists"), 409
+    return jsonify(category_id=category_id, name=name, check_interval_minutes=interval)
+
+
+@watchlist_bp.delete("/categories/<int:category_id>")
+@jwt_required()
+def delete_category(category_id):
+    user_id = current_user_id()
+    deleted, _ = execute(
+        """
+        DELETE nc FROM notification_categories nc
+        JOIN notification_categories other
+            ON other.user_id = nc.user_id AND other.category_id <> nc.category_id
+        LEFT JOIN user_games ug ON ug.category_id = nc.category_id
+        WHERE nc.category_id = %s AND nc.user_id = %s AND ug.user_game_id IS NULL
+        """,
+        (category_id, user_id),
+    )
+    if deleted:
+        return "", 204
+    if not category_belongs_to(category_id, user_id):
+        return jsonify(error="Category not found"), 404
+    if query("SELECT 1 FROM user_games WHERE category_id = %s LIMIT 1", (category_id,), one=True):
+        return jsonify(error="Move games to another category before deleting this one"), 409
+    return jsonify(error="Keep at least one notification category"), 409
 
 
 # ----------------------------

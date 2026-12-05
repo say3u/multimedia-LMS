@@ -341,6 +341,32 @@ CREATE TABLE IF NOT EXISTS price_history (
     KEY idx_listing_time (listing_id, recorded_at)
 ) ENGINE=InnoDB;
 
+-- When each wishlist item last checked each store. A shared listing may
+-- be fetched for one watcher while another watcher is still waiting.
+CREATE TABLE IF NOT EXISTS wishlist_price_checks (
+    user_game_id INT NOT NULL,
+    listing_id INT NOT NULL,
+    last_checked_at TIMESTAMP NOT NULL,
+    last_price DECIMAL(8,2),
+    PRIMARY KEY (user_game_id, listing_id),
+    FOREIGN KEY (user_game_id) REFERENCES user_games(user_game_id) ON DELETE CASCADE,
+    FOREIGN KEY (listing_id) REFERENCES listings(listing_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE OR REPLACE VIEW wishlist_price_schedule AS
+SELECT ug.user_game_id, l.listing_id, ug.target_price, ug.min_price,
+       wpc.last_price, wpc.last_checked_at IS NOT NULL AS has_checked,
+       UNIX_TIMESTAMP(wpc.last_checked_at) + nc.check_interval_minutes * 60 AS next_check_epoch
+FROM user_games ug
+JOIN notification_categories nc
+    ON nc.category_id = ug.category_id AND nc.user_id = ug.user_id
+JOIN listings l ON l.game_id = ug.game_id
+LEFT JOIN wishlist_price_checks wpc
+    ON wpc.user_game_id = ug.user_game_id AND wpc.listing_id = l.listing_id
+WHERE ug.status = 'want_to_play'
+  AND ug.notify_enabled = TRUE
+  AND nc.check_interval_minutes > 0;
+
 -- NOTIFICATION HISTORY
 -- Wishlist settings stay in user_games. Each row here records an
 -- alert generated from a specific price check.
@@ -472,6 +498,8 @@ BEGIN
     DECLARE v_game_id INT DEFAULT NULL;
     DECLARE v_history_id INT DEFAULT NULL;
     DECLARE v_old_price DECIMAL(8,2) DEFAULT NULL;
+    DECLARE v_checked_at TIMESTAMP;
+    DECLARE v_checked_epoch BIGINT;
 
     -- same deal as borrow_item. without this, if say the listings UPDATE
     -- failed, the price_history row would already be in there and the
@@ -485,9 +513,8 @@ BEGIN
 
     START TRANSACTION;
 
-    IF p_new_price IS NULL
-       OR p_new_price < 0
-       OR p_regular_price < 0 THEN
+    -- NULL is a completed lookup with no available price.
+    IF p_new_price < 0 OR p_regular_price < 0 THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Prices must be non-negative.';
     END IF;
@@ -503,45 +530,52 @@ BEGIN
             SET MESSAGE_TEXT = 'Listing not found.';
     END IF;
 
-    INSERT INTO price_history (listing_id, price, recorded_at)
-    VALUES (p_listing_id, p_new_price, NOW());
+    SET v_checked_at = NOW(), v_checked_epoch = UNIX_TIMESTAMP();
 
-    SET v_history_id = LAST_INSERT_ID();
+    IF p_new_price IS NOT NULL THEN
+        INSERT INTO price_history (listing_id, price, recorded_at)
+        VALUES (p_listing_id, p_new_price, v_checked_at);
 
-    UPDATE listings
-    SET current_price = p_new_price,
-        regular_price = p_regular_price,
-        last_checked_at = NOW()
-    WHERE listing_id = p_listing_id;
+        SET v_history_id = LAST_INSERT_ID();
 
-    -- Notify when the target is reached, then only for lower prices.
-    -- no target set = any drop from this store's last price counts
-    INSERT INTO notifications
-        (user_game_id, price_history_id, target_price)
-    SELECT
-        ug.user_game_id,
-        v_history_id,
-        ug.target_price
-    FROM user_games ug
-    JOIN notification_categories nc
-        ON nc.category_id = ug.category_id
-        AND nc.user_id = ug.user_id
-    LEFT JOIN notifications previous
-        ON previous.user_game_id = ug.user_game_id
-        AND previous.target_price = ug.target_price
-    LEFT JOIN price_history previous_price
-        ON previous_price.history_id = previous.price_history_id
-    WHERE ug.game_id = v_game_id
-      AND ug.status = 'want_to_play'
-      AND ug.notify_enabled = TRUE
-      AND (p_new_price <= ug.target_price
-           OR (ug.target_price IS NULL AND p_new_price < v_old_price))
-      AND (ug.min_price IS NULL OR p_new_price >= ug.min_price)  -- "between" alerts
-      AND nc.check_interval_minutes > 0
-    GROUP BY ug.user_game_id, ug.target_price
-    HAVING MIN(previous_price.price) IS NULL
-        OR p_new_price < MIN(previous_price.price)
-    ORDER BY ug.user_game_id;
+        UPDATE listings
+        SET current_price = p_new_price,
+            regular_price = p_regular_price,
+            last_checked_at = v_checked_at
+        WHERE listing_id = p_listing_id;
+
+        -- Compare against this watcher's previous observation for a
+        -- no-target alert. Faster watchers may already know this price.
+        INSERT INTO notifications (user_game_id, price_history_id, target_price)
+        SELECT due.user_game_id, v_history_id, due.target_price
+        FROM wishlist_price_schedule due
+        LEFT JOIN notifications previous
+            ON previous.user_game_id = due.user_game_id
+            AND previous.target_price = due.target_price
+        LEFT JOIN price_history previous_price
+            ON previous_price.history_id = previous.price_history_id
+        WHERE due.listing_id = p_listing_id
+          AND (due.next_check_epoch IS NULL OR due.next_check_epoch <= v_checked_epoch)
+          AND (p_new_price <= due.target_price OR
+               (due.target_price IS NULL AND p_new_price <
+                   CASE WHEN due.has_checked THEN due.last_price ELSE v_old_price END))
+          AND (due.min_price IS NULL OR p_new_price >= due.min_price)
+        GROUP BY due.user_game_id, due.target_price
+        HAVING MIN(previous_price.price) IS NULL
+            OR p_new_price < MIN(previous_price.price)
+        ORDER BY due.user_game_id;
+    END IF;
+
+    -- Advance only the watchers due for this listing. Preserve their
+    -- last known price if this lookup returned no price.
+    INSERT INTO wishlist_price_checks (user_game_id, listing_id, last_checked_at, last_price)
+    SELECT due.user_game_id, p_listing_id, v_checked_at, COALESCE(p_new_price, v_old_price)
+    FROM wishlist_price_schedule due
+    WHERE due.listing_id = p_listing_id
+      AND (due.next_check_epoch IS NULL OR due.next_check_epoch <= v_checked_epoch)
+    ON DUPLICATE KEY UPDATE
+        last_checked_at = v_checked_at,
+        last_price = COALESCE(p_new_price, wishlist_price_checks.last_price);
 
 COMMIT;
 END //

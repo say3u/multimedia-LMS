@@ -2,9 +2,8 @@
 check_prices.py
 
 the scheduled price check (a must-have in our design doc). the import
-scripts find NEW games by title -- this one re-checks every game we
-already have, using each store's own id from game_sources, so it can't
-grab the wrong game. every price goes through record_price_check, which
+scripts find NEW games by title. This one checks listings due for at
+least one watcher using the saved store ID. every price goes through record_price_check, which
 logs it to price_history and creates alerts.
 
     python check_prices.py
@@ -52,6 +51,8 @@ def steam(listings):
             p = info.get("price_overview") if isinstance(info, dict) else None
             if p and p["currency"] == "USD":
                 yield l, p["final"] / 100, p["initial"] / 100
+            else:
+                yield l, None, None
         time.sleep(1.5)
 
 
@@ -64,15 +65,17 @@ def gog(listings):
         # but no price for it (bundled, not out yet...). skip those, but
         # stop on anything else (rate limit, gog down)
         if r.status_code == 400 and "PRICES_NOT_FOUND" in r.text:
+            yield l, None, None
             time.sleep(1)
             continue
         if r.status_code not in (200, 404):
             r.raise_for_status()
-        if r.ok:
-            for p in r.json().get("_embedded", {}).get("prices", []):
-                if p["currency"]["code"] == "USD":  # "999 USD" = $9.99
-                    yield l, int(p["finalPrice"].split()[0]) / 100, int(p["basePrice"].split()[0]) / 100
-                    break
+        prices = r.json().get("_embedded", {}).get("prices", []) if r.ok else []
+        usd = next((p for p in prices if p["currency"]["code"] == "USD"), None)
+        if usd:
+            yield l, int(usd["finalPrice"].split()[0]) / 100, int(usd["basePrice"].split()[0]) / 100
+        else:
+            yield l, None, None
         time.sleep(1)
 
 
@@ -90,6 +93,7 @@ def epic(listings):
             if e["id"] == l["external_id"]:
                 p = (e.get("price") or {}).get("totalPrice") or {}
                 if p.get("discountPrice") is None:
+                    yield l, None, None
                     break
                 scale = 10 ** (p.get("currencyInfo") or {}).get("decimals", 2)
                 regular_price = p.get("originalPrice")
@@ -97,6 +101,8 @@ def epic(listings):
                     regular_price / scale if regular_price is not None else None
                 )
                 break
+        else:
+            yield l, None, None
         time.sleep(1.5)
 
 
@@ -110,6 +116,8 @@ def app_store(listings):
             x = found.get(l["external_id"])
             if x and x.get("price") is not None and x.get("currency") == "USD":
                 yield l, float(x["price"]), None  # apple doesn't give a normal price
+            else:
+                yield l, None, None
         time.sleep(3)
 
 
@@ -128,16 +136,24 @@ def main():
             JOIN platforms p     ON p.platform_id = l.platform_id
             JOIN game_sources gs ON gs.game_id = l.game_id AND gs.platform_id = l.platform_id
             WHERE p.name = %s
-            ORDER BY l.last_checked_at
+              AND EXISTS (
+                  SELECT 1 FROM wishlist_price_schedule due
+                  WHERE due.listing_id = l.listing_id
+                    AND (due.next_check_epoch IS NULL OR due.next_check_epoch <= UNIX_TIMESTAMP())
+              )
+            ORDER BY l.last_checked_at, l.listing_id
         """, (store,))
         listings = cur.fetchall()
         if not listings:
             continue
 
-        checked, changed, error = 0, 0, None
+        completed, checked, changed, error = 0, 0, 0, None
         try:
             for l, price, regular in check(listings):
                 cur.callproc("record_price_check", [l["listing_id"], price, regular])
+                completed += 1
+                if price is None:
+                    continue
                 checked += 1
                 if l["current_price"] is None or float(l["current_price"]) != round(price, 2):
                     changed += 1
@@ -146,7 +162,7 @@ def main():
 
         status = "success"
         if error is not None:
-            status = "partial" if checked else "failed"
+            status = "partial" if completed else "failed"
             had_errors = True
         cur.execute("""INSERT INTO import_log (source, run_at, items_added, items_updated, status, error_message)
                        VALUES (%s, %s, 0, %s, %s, %s)""",
@@ -154,7 +170,7 @@ def main():
         conn.commit()
         summary = f"{store}: {checked}/{len(listings)} prices recorded, {changed} changed"
         if error is None:
-            summary += f", {len(listings) - checked} without a price"
+            summary += f", {completed - checked} without a price"
         else:
             summary += f" ({status}: {error})"
         print(summary, flush=True)

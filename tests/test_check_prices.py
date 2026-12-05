@@ -47,7 +47,7 @@ class PriceCheckTests(unittest.TestCase):
             )
 
         self.assertEqual(result, 0)
-        cursor.callproc.assert_not_called()
+        cursor.callproc.assert_called_once_with("record_price_check", [1, None, None])
         self.assertEqual(logs[0][2:], (0, "success", None))
         self.assertIn("1 without a price", output)
 
@@ -92,7 +92,7 @@ class PriceCheckTests(unittest.TestCase):
         ):
             self.assertEqual(
                 list(check_prices.epic([listing(1), second_listing])),
-                [(second_listing, 0.0, None)],
+                [(listing(1), None, None), (second_listing, 0.0, None)],
             )
 
 
