@@ -117,6 +117,17 @@ any of `{category_id, target_price, min_price, notify_enabled}`.
 ### 🔒 `GET /api/categories`
 `{categories: [{category_id, name, check_interval_minutes}]}` (null interval = muted)
 
+### 🔒 `POST /api/categories` / `PUT /api/categories/:category_id`
+Send `{name, check_interval_minutes}`. Names are unique per account. Use
+an integer from 60 to 10,080 minutes or `null` to mute. Create returns 201,
+update returns 200, and both return the saved category. A duplicate name
+returns 409. Only the owner can edit a category.
+
+### 🔒 `DELETE /api/categories/:category_id`
+Returns 204 for an unused category. Returns 409 if the category is still
+assigned to a game or is the account's last category. Reassign those games
+before deleting an in-use category.
+
 ### 🔒 `GET /api/games/user-games?status=...` / `POST /api/games/user-games`
 harish's original endpoints for the dashboard -- still work. `status` is
 `want_to_play`, `backlog`, `playing`, `completed`. POST `{game_id, status}`
@@ -128,7 +139,7 @@ adds it or changes its status.
 
 ### 🔒 `GET /api/alerts`
 price drops that hit your target, newest first. made by the
-`record_price_check` procedure whenever a price check comes in.
+`record_price_check` procedure when a watchlist item's category is due for the listing.
 ```json
 { "alerts": [ { "notification_id": 1, "game_id": 1, "title": "Hollow Knight",
   "store": "Steam", "price": 7.49, "currency": "USD", "target_price": 10.0,

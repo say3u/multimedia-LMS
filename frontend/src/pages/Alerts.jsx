@@ -31,7 +31,10 @@ export default function Alerts() {
     <div style={ui.page}>
       <Nav />
       <main style={ui.narrow}>
-        <h1 style={{ ...ui.h1, margin: '1rem 0 1.5rem' }}>Price alerts</h1>
+        <header style={{ ...ui.row, justifyContent: 'space-between', margin: '1rem 0 1.5rem' }}>
+          <h1 style={ui.h1}>Price alerts</h1>
+          <Link to="/alerts/categories" style={ui.link}>Manage categories</Link>
+        </header>
 
         {!result && <p role="status" style={ui.muted}>Loading price alerts…</p>}
         {result?.error && (

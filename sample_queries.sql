@@ -149,35 +149,21 @@ ORDER BY l.current_price ASC;
 -- PRICE-CHECK JOB (backend script, runs on a schedule)
 -- ============================================
 
--- 8. which listings are due for a price check right now, based on each
--- alert's category schedule. the job runs this first to figure out what
--- to hit next -- "hunting hard" (every 60 min) games come up way more
--- often than "someday maybe" (every 10080 min = 1 week)
--- concept: JOIN (5 tables) + date math
-SELECT DISTINCT
-    l.listing_id,
-    g.title,
-    p.name AS platform,
-    l.last_checked_at
-FROM user_games ug
-JOIN notification_categories nc
-    ON nc.category_id = ug.category_id
-JOIN listings l
-    ON l.game_id = ug.game_id
-JOIN games g
-    ON g.game_id = l.game_id
-JOIN platforms p
-    ON p.platform_id = l.platform_id
-WHERE ug.user_id = 1
-  AND ug.status = 'want_to_play'
-  AND ug.notify_enabled = TRUE
-  AND nc.check_interval_minutes IS NOT NULL
-  AND l.last_checked_at <
-      TIMESTAMPADD(MINUTE, -nc.check_interval_minutes, NOW());
+-- 8. listings due for at least one watcher, once per store listing.
+SELECT l.listing_id, g.title, p.name AS platform, l.last_checked_at
+FROM listings l
+JOIN games g ON g.game_id = l.game_id
+JOIN platforms p ON p.platform_id = l.platform_id
+WHERE EXISTS (
+    SELECT 1 FROM wishlist_price_schedule due
+    WHERE due.listing_id = l.listing_id
+      AND (due.next_check_epoch IS NULL OR due.next_check_epoch <= UNIX_TIMESTAMP())
+)
+ORDER BY l.last_checked_at, l.listing_id;
 
 -- 9. then for each listing it gets a new price for, it calls this.
--- logs to price_history, updates listings.current_price, and flips any
--- matching alerts to triggered, all in one transaction
+-- records the price, generates alerts for due watchers, and advances
+-- their schedules in one transaction
 -- concept: stored procedure + TRANSACTION
 -- (this one changes data)
 CALL record_price_check(1, 14.99, 19.99);  -- new price, regular price

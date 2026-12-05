@@ -9,6 +9,7 @@ import Browse    from './pages/Browse.jsx'
 import SubmitGame from './pages/SubmitGame.jsx'
 import Feed      from './pages/Feed.jsx'
 import Alerts    from './pages/Alerts.jsx'
+import Categories from './pages/Categories.jsx'
 import Profile   from './pages/Profile.jsx'
 
 function PrivateRoute({ children }) {
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/games/:id"      element={<PrivateRoute><GamePage /></PrivateRoute>} />
       <Route path="/feed"           element={<PrivateRoute><Feed /></PrivateRoute>} />
       <Route path="/alerts"         element={<PrivateRoute><Alerts /></PrivateRoute>} />
+      <Route path="/alerts/categories" element={<PrivateRoute><Categories /></PrivateRoute>} />
       <Route path="/u/:username"    element={<PrivateRoute><Profile /></PrivateRoute>} />
       <Route path="*"          element={<Navigate to="/" replace />} />
     </Routes>

@@ -105,7 +105,8 @@ def get_game(game_id):
             ug.added_at AS watchlist_since,
             ug.notify_enabled AS notify,
             ug.target_price,
-            ug.min_price
+            ug.min_price,
+            ug.category_id
         FROM games g
         LEFT JOIN user_games ug
             ON ug.game_id = g.game_id
@@ -306,6 +307,8 @@ def add_user_game():
     existing = UserGame.query.filter_by(user_id=user_id, game_id=game_id).first()
     if existing:
         existing.status = status
+        if status == 'want_to_play' and existing.category_id is None:
+            existing.category_id = default_category_id(user_id)
         db.session.commit()
         return jsonify(user_game=existing.to_dict()), 200
 

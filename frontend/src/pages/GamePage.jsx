@@ -5,6 +5,7 @@ import Cover from '../components/Cover.jsx'
 import KeyArt from '../components/KeyArt.jsx'
 import PriceChart from '../components/PriceChart.jsx'
 import { api, currentUser } from '../api.js'
+import { intervalLabel } from './Categories.jsx'
 import { C, ui, money, timeAgo, STORE_TYPE_LABEL } from '../ui.js'
 
 // the game page: prices on every store, price history, your watchlist
@@ -171,7 +172,19 @@ function WatchlistBox({ game, onChange }) {
   const [min, setMin]       = useState(game.min_price ?? '')
   const [msg, setMsg]       = useState('')
   const [error, setError]   = useState('')
+  const [categories, setCategories] = useState(null)
+  const [categoryError, setCategoryError] = useState('')
+  const [savingCategory, setSavingCategory] = useState(false)
   const status = game.my_status
+
+  useEffect(() => {
+    if (!game.on_watchlist) return
+    let active = true
+    api('/api/categories')
+      .then(({ categories }) => { if (active) setCategories(categories) })
+      .catch(() => { if (active) setCategoryError('Couldn’t load categories. Reload the page to try again.') })
+    return () => { active = false }
+  }, [game.on_watchlist])
 
   useEffect(() => { setTarget(game.target_price ?? ''); setMin(game.min_price ?? '') }, [game.target_price, game.min_price])
 
@@ -211,6 +224,37 @@ function WatchlistBox({ game, onChange }) {
           onChange={(e) => run(() => api(`/api/watchlist/${game.game_id}`, { method: 'PATCH', body: { notify_enabled: e.target.checked } }))} />
         Alert me about price drops
       </label>
+
+      <div style={{ ...ui.row, marginTop: '0.9rem' }}>
+        <label style={{ ...ui.label, minWidth: 0, maxWidth: '100%' }}>
+          Notification category{' '}
+          <select
+            style={{ ...ui.input, maxWidth: '100%' }}
+            value={game.category_id ?? ''}
+            disabled={!categories || savingCategory}
+            onChange={async (e) => {
+              const categoryId = Number(e.target.value)
+              setSavingCategory(true)
+              try {
+                await run(() => api(`/api/watchlist/${game.game_id}`, {
+                  method: 'PATCH', body: { category_id: categoryId },
+                }), 'Category saved')
+              } finally {
+                setSavingCategory(false)
+              }
+            }}
+          >
+            {(game.category_id == null || !categories) && <option value="" disabled>Choose a category</option>}
+            {categories?.map((category) => (
+              <option key={category.category_id} value={category.category_id}>
+                {category.name} · {intervalLabel(category.check_interval_minutes)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Link to="/alerts/categories" style={ui.link}>Manage categories</Link>
+      </div>
+      {categoryError && <p role="alert" style={ui.error}>{categoryError}</p>}
 
       <div style={{ ...ui.label, margin: '0.9rem 0 0.35rem' }}>Alert when the price is</div>
       <div style={{ ...ui.row, gap: '0.35rem', flexWrap: 'nowrap' }}>
