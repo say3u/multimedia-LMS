@@ -10,6 +10,7 @@ const ICONS = {
   Watchlist: <path d="M10 3.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7L3.2 8.2l4.7-.7z" />,
   Library:   <path d="M3 4h3.5v12H3zM8 4h3.5v12H8zM13 4.6l3.2-.9 2 11.6-3.2.9z" />,
   Feed:      <path d="M3 4h14v9H9l-4 4v-4H3z" />,
+  Alerts:    <path d="M10 2a5 5 0 0 0-5 5v3.5L3 14v1h14v-1l-2-3.5V7a5 5 0 0 0-5-5zm-2 14a2 2 0 1 0 4 0H8z" />,
 }
 
 const LINKS = [
@@ -17,6 +18,7 @@ const LINKS = [
   ['Watchlist', '/dashboard?tab=Watchlist'],
   ['Library',   '/dashboard?tab=My+Library'],
   ['Feed',      '/feed'],
+  ['Alerts',    '/alerts'],
 ]
 
 export default function Nav() {
@@ -29,7 +31,7 @@ export default function Nav() {
 
   const here = pathname === '/dashboard'
     ? (searchParams.get('tab') === 'My Library' ? 'Library' : 'Watchlist')
-    : pathname === '/browse' ? 'Browse' : pathname === '/feed' ? 'Feed' : ''
+    : LINKS.find(([, to]) => to === pathname)?.[0] ?? ''
 
   useEffect(() => {
     const away = (e) => { if (!menuRef.current?.contains(e.target)) setOpen(false) }
