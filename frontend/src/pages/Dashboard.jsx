@@ -61,7 +61,12 @@ export default function Dashboard() {
         }
         return res.json()
       })
-      .then((data) => { if (data?.user) setUser(data.user) })
+      .then((data) => {
+        if (data?.user && localStorage.getItem('token') === token) {
+          localStorage.setItem('user', JSON.stringify(data.user))
+          setUser(data.user)
+        }
+      })
       .catch(() => {})
   }, [navigate])
 
@@ -77,8 +82,6 @@ export default function Dashboard() {
   }, [tab])
 
   useEffect(() => { if (user) fetchGames() }, [user, fetchGames])
-
-  if (!user) return null
 
   // the best deal on your list gets the big spot at the top
   const top = tab === 'Watchlist'
@@ -113,6 +116,8 @@ export default function Dashboard() {
     }
     return list
   }, [games, sort, filterSale, selectedPlatforms, search])
+
+  if (!user) return null
 
   const hasActiveFilters = !!search || filterSale || selectedPlatforms.length > 0
   const isFiltered = hasActiveFilters
