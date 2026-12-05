@@ -9,15 +9,22 @@ auth_bp = Blueprint('auth', __name__)
 
 @auth_bp.post('/register')
 def register():
-    data     = request.get_json(silent=True) or {}
-    username = data.get('username', '').strip()
-    email    = data.get('email', '').strip().lower()
-    password = data.get('password', '')
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not all(isinstance(data.get(key), str)
+                                             for key in ('username', 'email', 'password')):
+        return jsonify(error='username, email and password are required'), 400
+    username = data['username'].strip()
+    email = data['email'].strip().lower()
+    password = data['password']
 
     if not username or not email or not password:
         return jsonify(error='username, email and password are required'), 400
     if len(username) < 3:
         return jsonify(error='username must be at least 3 characters'), 400
+    if len(username) > 50:
+        return jsonify(error='username must be at most 50 characters'), 400
+    if len(email) > 255:
+        return jsonify(error='email must be at most 255 characters'), 400
     if len(password) < 8:
         return jsonify(error='password must be at least 8 characters'), 400
 
