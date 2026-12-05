@@ -118,13 +118,27 @@ updates it in place -- it adds what's missing and never deletes data.
    run things against production.
 
 ### Scheduled price check
-`check_prices.py` re-checks every game on every store and creates alerts. On
-Railway it runs as its own service next to the website:
-1. **+ Create → GitHub Repo →** this repo, name it `price-check`
-2. **Variables:** add `MYSQL_URL` as a reference to the MySQL service
-3. **Settings → Deploy:** Custom Start Command `python check_prices.py`, Cron
-   Schedule `0 */6 * * *` (every 6 hours, UTC)
-4. don't give it a public domain. results are in its logs + the `import_log` table
+`check_prices.py` refreshes known listings on supported stores and creates alerts.
+Listings without an available price are skipped. A store error shows as
+`partial` or `failed` in the run output and `import_log`, and the job exits
+with an error after checking the remaining stores.
+
+Use one scheduler per database. GitHub Actions is configured to run the
+[price check workflow](https://github.com/say3u/multimedia-LMS/actions/workflows/price-check.yml)
+every six hours. Set its `DATABASE_URL` repository secret to the external
+MySQL connection URL for the database it should update. The workflow also
+supports manual runs using **Run workflow**. Each run records prices and can
+generate alerts in the configured database.
+
+If you use Railway cron instead, remove the GitHub Actions schedule before
+enabling the Railway schedule for the same database:
+
+1. Create a separate service from this repo, named `price-check`.
+2. Add `MYSQL_URL` as a reference to the MySQL service.
+3. Set the start command to `python check_prices.py` and the cron to
+   `0 */6 * * *` (UTC).
+4. Leave the price checker service without a public domain. Results are in
+   its logs and in `import_log`.
 
 If something goes wrong with the database: `mysql -h <host> -P <port> -u root -p railway < railway_backup.sql`
 

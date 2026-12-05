@@ -9,7 +9,7 @@ logs it to price_history and creates alerts.
 
     python check_prices.py
 
-runs once and exits. railway runs it on a cron schedule (see README).
+runs once and exits. see the README for scheduler setup.
 if one store is down the others still get checked.
 """
 
@@ -83,11 +83,19 @@ def epic(listings):
         r = requests.post("https://store.epicgames.com/graphql", headers=BROWSER, timeout=TIMEOUT, json={
             "query": EPIC_QUERY, "variables": {"keywords": l["store_title"], "country": "US", "count": 20}})
         r.raise_for_status()
-        for e in r.json()["data"]["Catalog"]["searchStore"]["elements"]:
+        payload = r.json()
+        if payload.get("errors"):
+            raise RuntimeError(f"Epic price lookup failed for {l['external_id']}: {payload['errors'][0]}")
+        for e in payload["data"]["Catalog"]["searchStore"]["elements"]:
             if e["id"] == l["external_id"]:
-                p = e["price"]["totalPrice"]
-                scale = 10 ** p["currencyInfo"]["decimals"]
-                yield l, p["discountPrice"] / scale, p["originalPrice"] / scale
+                p = (e.get("price") or {}).get("totalPrice") or {}
+                if p.get("discountPrice") is None:
+                    break
+                scale = 10 ** (p.get("currencyInfo") or {}).get("decimals", 2)
+                regular_price = p.get("originalPrice")
+                yield l, p["discountPrice"] / scale, (
+                    regular_price / scale if regular_price is not None else None
+                )
                 break
         time.sleep(1.5)
 
@@ -111,7 +119,7 @@ STORES = {"Steam": steam, "GOG": gog, "Epic Games Store": epic, "Apple App Store
 def main():
     conn = mysql.connector.connect(**connection_settings())
     cur = conn.cursor(dictionary=True)
-    failed = 0
+    had_errors = False
 
     for store, check in STORES.items():
         cur.execute("""
@@ -136,17 +144,23 @@ def main():
         except Exception as e:  # one store being down shouldn't stop the rest
             error = str(e)[:500]
 
-        status = "success" if checked == len(listings) else "partial" if checked else "failed"
-        failed += status == "failed"
+        status = "success"
+        if error is not None:
+            status = "partial" if checked else "failed"
+            had_errors = True
         cur.execute("""INSERT INTO import_log (source, run_at, items_added, items_updated, status, error_message)
                        VALUES (%s, %s, 0, %s, %s, %s)""",
                     (f"price check: {store}", datetime.now(), checked, status, error))
         conn.commit()
-        print(f"{store}: {checked}/{len(listings)} checked, {changed} changed"
-              + (f"  ({error})" if error else ""), flush=True)
+        summary = f"{store}: {checked}/{len(listings)} prices recorded, {changed} changed"
+        if error is None:
+            summary += f", {len(listings) - checked} without a price"
+        else:
+            summary += f" ({status}: {error})"
+        print(summary, flush=True)
 
     conn.close()
-    return 1 if failed else 0
+    return 1 if had_errors else 0
 
 
 if __name__ == "__main__":
