@@ -300,7 +300,7 @@ function GameCard({ ug }) {
               )}
             </div>
             <div style={s.priceMeta}>
-              {!onSale && p.historical_low && p.historical_low < p.price && (
+              {!onSale && p.historical_low != null && p.historical_low < p.price && (
                 <span style={s.historicalLow}>Lowest: {sym}{p.historical_low.toFixed(2)}</span>
               )}
               <span style={s.priceStore}>on {shortStore(p.platform)}</span>
