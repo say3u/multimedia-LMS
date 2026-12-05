@@ -48,9 +48,12 @@ def register():
 
 @auth_bp.post('/login')
 def login():
-    data     = request.get_json(silent=True) or {}
-    email    = data.get('email', '').strip().lower()
-    password = data.get('password', '')
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not all(isinstance(data.get(key), str)
+                                             for key in ('email', 'password')):
+        return jsonify(error='email and password are required'), 400
+    email = data['email'].strip().lower()
+    password = data['password']
 
     if not email or not password:
         return jsonify(error='email and password are required'), 400
